@@ -1,0 +1,158 @@
+{
+ "refs": {
+  "turf": {
+   "cite": "서진열·정종일·김민철·정정성·심두보·송선화·오지현·심상인 (2015). 답압이 한국잔디의 생육에 미치는 영향. Weed & Turfgrass Science, 4(3), 256-261.",
+   "url": "https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART002032951",
+   "verified": "KCI·DBpia 서지 확인 (2026-11-28)"
+  },
+  "bronze": {
+   "cite": "Kwon, H.H. 외 5인 (2017). A Study on Conservation and Material Characteristics of Outdoor Bronze Sculpture: Kim Chan Shik's 'Feeling'. 보존과학회지(Journal of Conservation Science), 33(3), 155-165.",
+   "url": "https://doi.org/10.12654/jcs.2017.33.3.01",
+   "verified": "Crossref DOI 서지 확인 (2026-11-28)"
+  },
+  "wood": {
+   "cite": "Ra, J.B. (2019). Ten-Year Performance of Shell-Treated Wooden Deck. 목재공학(Journal of the Korean Wood Science and Technology), 47(6), 667-673.",
+   "url": "https://doi.org/10.5658/wood.2019.47.6.667",
+   "verified": "Crossref DOI 서지 확인 (2026-11-28)"
+  }
+ },
+ "patrol": {
+  "olympic": {
+   "start": {
+    "name": "평화의광장 (출발)",
+    "latlng": [
+     37.5183,
+     127.1157
+    ]
+   },
+   "points": [
+    {
+     "name": "88잔디마당 북측 배수로",
+     "mat": "천연잔디",
+     "zone": "z9",
+     "risk": "공식 잔디통제기간 중 출입·답압 관리",
+     "action": "통제선·배수로 점검",
+     "ref": "turf",
+     "basis": [
+      "잔디시설정보 15143220: 88마당 개방 06-01~10-31, 잔디통제 11-01~익년 05-31",
+      "FAQ 15089962 #19004: 잔디 휴면기·신초발아기 제외 6/1~10/31 개방"
+     ],
+     "sop": "통제 표지·펜스 상태 확인 → 배수로 퇴적물 확인 → 답압 흔적 사진 기록"
+    },
+    {
+     "name": "한얼광장 조각공원 존 청동 조각",
+     "mat": "청동",
+     "zone": "z10",
+     "risk": "관람객 접촉·우수 노출",
+     "action": "표면 상태 점검",
+     "ref": "bronze",
+     "basis": [
+      "조각공원 200여 점 (기관 공시)"
+     ],
+     "sop": "표면 오염·부식 변화 사진 기록 → 전문 보존처리 필요 여부 판단 (세척·왁스 코팅은 보존 전문가 수행)"
+    },
+    {
+     "name": "소마미술관 조각잔디원",
+     "mat": "한국잔디",
+     "zone": "z8",
+     "risk": "휴면기 잔디 출입",
+     "action": "출입 통제 상태 확인",
+     "ref": "turf",
+     "basis": [
+      "FAQ 15089962 #19004: 소마미술관 잔디 6/1~10/31 개방"
+     ],
+     "sop": "통제 표지 확인 → 훼손 구간 기록"
+    },
+    {
+     "name": "평화의광장 보행로 경계석",
+     "mat": "석재",
+     "zone": "z1",
+     "risk": "행사 장비 차량 통행 후 단차",
+     "action": "단차·침하 육안 점검",
+     "ref": null,
+     "basis": [
+      "평화의광장 대관 용도: 기념행사·야외공연·달리기대회·CF촬영 (기관 공시)"
+     ],
+     "sop": "행사 전후 단차 사진 비교 → 보수 필요 구간 시설팀 이관"
+    },
+    {
+     "name": "들꽃마루 목재 데크 계단",
+     "mat": "목재",
+     "zone": "z15",
+     "risk": "강우 후 습윤·체결부 이완",
+     "action": "체결부·표면 점검",
+     "ref": "wood",
+     "basis": [],
+     "sop": "돌출 피스·들뜬 판재 확인 → 교체·재도장 필요 여부 기록"
+    }
+   ]
+  },
+  "misa": {
+   "start": {
+    "name": "관리동 앞 광장 (출발)",
+    "latlng": [
+     37.5615,
+     127.2075
+    ]
+   },
+   "points": [
+    {
+     "name": "잔디마당 A (피크닉)",
+     "mat": "한국잔디",
+     "zone": "m3",
+     "risk": "주말 이용 집중",
+     "action": "잔디 훼손·텐트 설치 점검",
+     "ref": "turf",
+     "basis": [
+      "FAQ 15089962 #18994: 미사경정공원 잔디밭 텐트·폴대 그늘막·타프 금지"
+     ],
+     "sop": "폴대·텐트 흔적 확인 → 훼손 구간 기록 → 보식 필요 여부 판단"
+    },
+    {
+     "name": "남측 생태연못 관찰 데크",
+     "mat": "목재",
+     "zone": "m8",
+     "risk": "수변 습윤 환경",
+     "action": "데크 체결부·부후 점검",
+     "ref": "wood",
+     "basis": [],
+     "sop": "하부 지지대·판재 상태 확인 → 친환경 보수 필요 여부 기록"
+    },
+    {
+     "name": "조정호수 동측 산책로 난간",
+     "mat": "금속",
+     "zone": "m5",
+     "risk": "강풍·부식",
+     "action": "난간 체결 상태 점검",
+     "ref": null,
+     "basis": [],
+     "sop": "난간 흔들림·볼트 체결 확인 → 위험 시 즉시 통제"
+    },
+    {
+     "name": "워밍업장",
+     "mat": "잔디",
+     "zone": "m6",
+     "risk": "대관 불가 구역 무단 사용",
+     "action": "무단 점유 여부 확인",
+     "ref": null,
+     "basis": [
+      "미사경정공원 대관료 산정 기준: 현재 워밍업장 대관 불가"
+     ],
+     "sop": "무단 설치물 확인 → 관리부서 통보"
+    },
+    {
+     "name": "후문원형광장",
+     "mat": "포장",
+     "zone": "m7",
+     "risk": "행사 후 원상복구",
+     "action": "원상복구 확인",
+     "ref": null,
+     "basis": [
+      "미사경정공원 부대시설: 장내정리 500원/인, 잔디관리·유지 300원/인"
+     ],
+     "sop": "행사 전후 사진 비교 → 미복구 시 대관자 통보"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KSPO 스페이스 가디언 · 한국체육산업개발(KSPO&amp;CO) 공공데이터 활용 프로토타입</title>
+<meta name="description" content="한국체육산업개발(주) 개방 공공데이터(잔디시설정보·FAQ·월별주차현황·입출차정보)와 공시 대관 요율표로 공원 유휴공간 대관과 자산 보전을 함께 판단하는 프로토타입" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  body{font-family:Pretendard,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#f3f5f9;color:#0f172a}
+  .card{background:#fff;border:1px solid #dbe1ea;border-radius:10px}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;border:1px solid}
+  .b-green{background:#ecfdf5;color:#065f46;border-color:#6ee7b7}.b-yellow{background:#fffbeb;color:#92400e;border-color:#fcd34d}
+  .b-red{background:#fff1f2;color:#9f1239;border-color:#fda4af}.b-gray{background:#f1f5f9;color:#334155;border-color:#cbd5e1}
+  .tabbtn{padding:10px 14px;font-size:13px;font-weight:700;border-bottom:2px solid transparent;color:#64748b;white-space:nowrap}
+  .tabbtn.on{border-color:#152c5b;color:#152c5b;background:#eef4ff}
+  .src{font-size:10.5px;color:#475569;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:4px;padding:1px 6px;display:inline-block}
+  .num-marker{width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .zone-label{background:transparent;border:0;box-shadow:none;font-weight:800;font-size:11px;color:#0b1e40;text-shadow:0 0 3px #fff,0 0 3px #fff}
+  .a4 h1{line-height:1.35;word-break:keep-all}
+  .a4 table{width:100%;border-collapse:collapse;font-size:12px}.a4 td,.a4 th{border:1px solid #94a3b8;padding:6px 8px;vertical-align:top}
+  .a4 th{background:#f1f5f9;text-align:left;width:22%}
+  .sample-mark{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:64px;font-weight:900;color:rgba(220,38,38,.12);pointer-events:none;white-space:nowrap}
+  @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}.no-print{display:none!important}}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+<div class="bg-[#0b1e40] text-slate-200 text-[11px]">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap gap-x-4 gap-y-0.5 justify-between">
+    <span>2026 한국체육산업개발(주) 공공데이터 활용 경진대회 출품작 · <b>비공식 프로토타입</b> (기관이 운영하는 서비스가 아님)</span>
+    <span id="dataStamp" class="text-slate-300"></span>
+  </div>
+</div>
+<header class="bg-white border-b-2 border-[#152c5b] sticky top-0 z-[1001]">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-10 h-10 shrink-0 rounded-lg bg-[#152c5b] text-white font-black text-sm flex items-center justify-center">SG</div>
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-extrabold text-[#0b1e40] leading-tight">KSPO 스페이스 가디언</h1>
+        <p class="text-[11px] text-slate-500 leading-snug">한국체육산업개발(KSPO&amp;CO) 개방 공공데이터 기반 · 공원 유휴공간 대관 × 자산 보전 의사결정 프로토타입</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-md px-2 py-1 text-xs"><span class="font-semibold text-slate-600">기준일(행사일)</span>
+        <input id="simDate" type="date" class="font-bold text-[#0b1e40] bg-white border border-blue-300 rounded px-1.5 py-0.5 text-xs" /></label>
+      <select id="parkSelect" class="border border-slate-300 rounded-md px-2 py-1.5 text-xs font-bold text-[#0b1e40] bg-slate-50">
+        <option value="olympic">올림픽공원 (서울 송파구)</option><option value="misa">미사경정공원 (경기 하남시)</option></select>
+    </div>
+  </div>
+</header>
+
+<div class="bg-white border-b border-slate-200">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 pt-3">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
+      <div class="card p-3"><div class="text-[11px] font-bold text-slate-500">대관 검토 가능 구역</div><div id="kpiOk" class="text-xl font-extrabold text-emerald-700">-</div><div class="text-[11px] text-slate-500">AFI 70 미만 · 통제/휴식기 아님</div></div>
+      <div class="card p-3"><div class="text-[11px] font-bold text-slate-500">대관 제외 구역</div><div id="kpiLock" class="text-xl font-extrabold text-rose-700">-</div><div id="kpiLockSub" class="text-[11px] text-slate-500">잔디통제·휴식기·대관불가</div></div>
+      <div class="card p-3"><div class="text-[11px] font-bold text-slate-500">순찰 경로 (직선거리 기준)</div><div id="kpiPatrol" class="text-xl font-extrabold text-amber-700">-</div><div id="kpiPatrolSub" class="text-[11px] text-slate-500">-</div></div>
+      <div class="card p-3"><div class="text-[11px] font-bold text-slate-500">이달 방문 압력 지수</div><div id="kpiPress" class="text-xl font-extrabold text-[#152c5b]">-</div><div id="kpiPressSub" class="text-[11px] text-slate-500">-</div></div>
+    </div>
+    <nav class="flex overflow-x-auto -mb-px" role="tablist">
+      <button class="tabbtn on" data-tab="t1">1. 피로도·통제 지도</button>
+      <button class="tabbtn" data-tab="t2">2. 대관 매칭·공시요율 견적</button>
+      <button class="tabbtn" data-tab="t3">3. 사후 점검·ESG(제안)</button>
+      <button class="tabbtn" data-tab="t4">4. 데이터 출처</button>
+    </nav>
+  </div>
+</div>
+
+<main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1">
+  <!-- TAB 1 -->
+  <section id="t1" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-3 card p-3 flex flex-col lg:max-h-[720px]">
+      <div class="flex justify-between items-center mb-2"><h2 class="text-sm font-extrabold">구역 목록</h2><span id="zoneCount" class="badge b-gray"></span></div>
+      <div class="flex flex-wrap gap-1 mb-2" id="vegFilter">
+        <button data-v="all" class="vf text-[11px] font-bold px-2 py-1 rounded">전체</button>
+        <button data-v="grass" class="vf text-[11px] font-bold px-2 py-1 rounded">잔디·초지</button>
+        <button data-v="flower" class="vf text-[11px] font-bold px-2 py-1 rounded">초화·수변</button>
+        <button data-v="plaza" class="vf text-[11px] font-bold px-2 py-1 rounded">광장</button>
+      </div>
+      <button id="addZoneBtn" class="mb-2 py-1.5 rounded border border-[#152c5b] text-[#152c5b] text-xs font-bold hover:bg-blue-50">+ 지도 클릭으로 점검 구역 추가</button>
+      <div id="zoneList" class="space-y-1.5 overflow-y-auto pr-1 max-h-[340px] lg:max-h-none lg:flex-1"></div>
+    </div>
+    <div class="lg:col-span-5 card p-3 flex flex-col">
+      <div class="flex justify-between items-start gap-2 mb-2">
+        <div><h2 class="text-sm font-extrabold">공원 구역 피로도·통제 지도</h2>
+          <p id="mapHint" class="text-[11px] text-slate-500">구역을 누르면 상세 진단이 열립니다. 구역 경계는 프로토타입용 근사치입니다.</p></div>
+        <button id="mapStyleBtn" class="shrink-0 text-[11px] font-bold px-2 py-1 rounded bg-slate-100 border border-slate-300">밝은 지도</button>
+      </div>
+      <div id="map1" class="w-full h-[380px] sm:h-[560px] rounded border border-slate-300"></div>
+      <div class="flex flex-wrap gap-3 text-[11px] mt-2 text-slate-600">
+        <span><span class="inline-block w-2.5 h-2.5 bg-emerald-500 rounded-sm"></span> 대관 권장(AFI 0~39)</span>
+        <span><span class="inline-block w-2.5 h-2.5 bg-amber-500 rounded-sm"></span> 조건부(40~69)</span>
+        <span><span class="inline-block w-2.5 h-2.5 bg-rose-500 rounded-sm"></span> 제외(70+·통제·휴식기)</span>
+        <span><span class="inline-block w-2.5 h-2.5 bg-slate-400 rounded-sm"></span> 대관 불가</span>
+      </div>
+    </div>
+    <div class="lg:col-span-4 card p-3 flex flex-col gap-3">
+      <div id="detail"></div>
+      <div class="border-t border-slate-200 pt-2">
+        <div class="flex justify-between items-center mb-1"><span class="text-xs font-extrabold">AFI 구성 요인</span>
+          <div class="flex gap-1"><button id="afiInfoBtn" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 border border-slate-300">산출 근거</button>
+          <button id="afiEditBtn" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 border border-blue-300">현장값 보정</button></div></div>
+        <div class="h-28"><canvas id="afiChart"></canvas></div>
+        <div id="afiEditor" class="hidden mt-2 p-2.5 rounded bg-slate-50 border border-slate-300 text-[11px] space-y-2"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 border-t border-slate-200 pt-2">
+        <button id="renameBtn" class="py-2 rounded border border-slate-300 text-xs font-bold text-[#152c5b]">구역명 수정</button>
+        <button id="restBtn" class="py-2 rounded bg-[#152c5b] text-white text-xs font-bold">휴식기 발령 (14일)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="t2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-4 card p-4 h-fit space-y-3 text-xs">
+      <div><h2 class="text-sm font-extrabold">대관 조건</h2><p class="text-[11px] text-slate-500">행사일은 상단 기준일입니다. 요금은 기관 공시 요율표 기준(부가세 별도)입니다.</p></div>
+      <div><div class="font-bold mb-1">행사 유형</div><div class="grid grid-cols-3 gap-1.5" id="etBtns">
+        <button data-et="popup" class="et py-2 rounded border font-bold">팝업·전시</button>
+        <button data-et="run" class="et py-2 rounded border font-bold">걷기·달리기</button>
+        <button data-et="film" class="et py-2 rounded border font-bold">상업 촬영</button></div></div>
+      <div><div class="flex justify-between font-bold mb-1"><span>예상 입장객 (1일)</span><span><span id="crowdVal">800</span>명</span></div>
+        <input id="crowd" type="range" min="50" max="10000" step="50" value="800" class="w-full" /></div>
+      <div id="catRow"><div class="font-bold mb-1">행사 구분 (공시 요율 구분)</div>
+        <select id="cat" class="w-full border border-slate-300 rounded px-2 py-1.5"><option value="general">일반행사</option><option value="public">공공·문화예술행사</option></select></div>
+      <div id="slotRow"><div class="font-bold mb-1">사용 구간</div><div id="slots" class="grid grid-cols-2 gap-1"></div></div>
+      <div id="kmRow" class="hidden"><div class="font-bold mb-1">코스 거리 (km)</div><input id="km" type="number" min="1" max="42" value="5" class="w-full border border-slate-300 rounded px-2 py-1.5" /></div>
+      <div id="hourRow" class="hidden"><div class="font-bold mb-1">촬영 시간 (시간)</div><input id="hours" type="number" min="1" max="24" value="4" class="w-full border border-slate-300 rounded px-2 py-1.5" /></div>
+      <label class="flex items-center gap-2"><input id="holiday" type="checkbox" /> 공휴일 (주말 요율 적용)</label>
+      <label class="flex items-center gap-2"><input id="truck" type="checkbox" /> 대형 장비 차량 진입 필요 (구역 접근성 예시값 기준)</label>
+      <div class="rounded bg-blue-50 border border-blue-200 p-2.5 text-[11px] leading-relaxed">
+        • 제외: 잔디통제기간(15143220), 휴식기, AFI 70 이상, 수용 인원 초과, 대관 불가 구역<br/>
+        • 점수 = 자산 안전도(100−AFI) 55% + 홍보 노출(방문 압력) 30% + 유형 적합 15%</div>
+    </div>
+    <div class="lg:col-span-8 card p-4">
+      <div class="flex flex-wrap justify-between gap-2 border-b border-slate-200 pb-2 mb-3">
+        <div><h2 class="text-sm font-extrabold">추천 구역 Top 3 · 공시요율 견적</h2><p id="matchSub" class="text-[11px] text-slate-500"></p></div>
+      </div>
+      <div id="matchResults" class="space-y-3"></div>
+      <details class="mt-3 text-[11px] text-slate-600"><summary class="cursor-pointer font-bold">제외된 구역과 사유 보기</summary><ul id="excluded" class="mt-1 list-disc pl-5 space-y-0.5"></ul></details>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="t3" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-6 card p-3"><div class="flex justify-between items-center mb-2"><h2 id="patrolTitle" class="text-sm font-extrabold">사후 점검 순찰 경로</h2><span id="patrolBadge" class="badge b-yellow"></span></div>
+      <div id="map2" class="w-full h-[360px] sm:h-[460px] rounded border border-slate-300"></div>
+      <p class="text-[11px] text-slate-500 mt-1">경로: 출발점에서 가장 가까운 지점부터 차례로 방문(최근접 이웃). 거리는 직선거리 합, 시간은 도보 4km/h + 지점당 5분으로 계산합니다.</p></div>
+    <div class="lg:col-span-6 space-y-4">
+      <div class="card p-3"><h2 class="text-sm font-extrabold mb-2">점검 지점 (방문 순서)</h2>
+        <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="bg-slate-100 text-left"><th class="p-2">순서</th><th class="p-2">대상</th><th class="p-2">재질</th><th class="p-2">점검 사유</th><th class="p-2">근거</th></tr></thead><tbody id="patrolBody" class="divide-y divide-slate-200"></tbody></table></div></div>
+      <div class="card p-3"><div class="flex justify-between items-center mb-2"><h2 class="text-sm font-extrabold">ESG 보존 환류 (제안 모델)</h2><button id="esgBtn" class="text-[11px] font-bold px-2.5 py-1 rounded bg-[#152c5b] text-white">견본 인증서</button></div>
+        <div id="esgBox" class="text-xs space-y-1"></div></div>
+    </div>
+  </section>
+
+  <!-- TAB 4 -->
+  <section id="t4" class="hidden card p-4">
+    <h2 class="text-sm font-extrabold mb-1">활용 데이터와 기준일</h2>
+    <p class="text-[11px] text-slate-500 mb-3">아래 정제 JSON은 저장소 <code>data/</code> 폴더에 있으며, <code>scripts/build_data.py</code>로 원본 CSV에서 다시 만들 수 있습니다.</p>
+    <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="bg-slate-100 text-left"><th class="p-2">구분</th><th class="p-2">데이터</th><th class="p-2">기간·기준</th><th class="p-2">화면에서 쓰는 곳</th></tr></thead><tbody id="srcBody" class="divide-y divide-slate-200"></tbody></table></div>
+    <h3 class="text-xs font-extrabold mt-4 mb-1">1단계 실증에서 연동할 OpenAPI (서비스키 발급 필요 · 현재 미연동)</h3>
+    <ul class="text-[11px] list-disc pl-5 text-slate-600 space-y-0.5">
+      <li>올림픽공원 대관정보 (15015212) — 장소별 행사 빈도로 유동·답압 요인 보정</li>
+      <li>올림픽공원 차량입출차, 공연, 날씨정보 등 연계 데이터 (15164822, 2025년 시간대별) — 공연·기상 조건별 방문 압력</li>
+      <li>실시간 주차현황 (15168686) — 동2·남2·북2문 주차 현황</li>
+      <li>올림픽공원 운영현황 (3074924) — 연·월 입장객 수</li></ul>
+    <p class="text-[11px] text-slate-500 mt-3">구역 경계, 구역별 기본 요인값(유동·기상·재질), 수용 인원, 차량 접근성은 프로토타입용 <b>예시값</b>이며 현장 실측으로 보정하는 항목입니다. 지도: © OpenStreetMap contributors, © CARTO.</p>
+  </section>
+</main>
+
+<div id="modal" class="hidden fixed inset-0 z-[2000] bg-black/50 flex items-center justify-center p-2 sm:p-4">
+  <div class="bg-white rounded-lg w-full max-w-3xl max-h-[92vh] flex flex-col">
+    <div class="flex justify-between items-center gap-2 px-4 py-3 border-b"><h3 id="modalTitle" class="font-extrabold text-sm leading-snug"></h3><button id="modalClose" class="text-slate-500 text-xl leading-none px-2" aria-label="닫기">×</button></div>
+    <div id="modalBody" class="overflow-y-auto p-4 text-xs leading-relaxed"></div>
+    <div class="flex justify-end gap-2 px-4 py-3 border-t no-print"><button id="modalPrint" class="hidden px-3 py-1.5 rounded bg-[#152c5b] text-white text-xs font-bold">인쇄 / PDF 저장</button><button id="modalClose2" class="px-3 py-1.5 rounded border text-xs font-bold">닫기</button></div>
+  </div>
+</div>
+<div id="printArea" class="hidden"></div>
+<div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[3000] bg-[#0b1e40] text-white text-xs px-4 py-2 rounded shadow-lg max-w-[90vw]"></div>
+
+<script id="appData" type="application/json">/*__DATA__*/</script>
+<script>
+/*__APP__*/
+</script>
+</body>
+</html>

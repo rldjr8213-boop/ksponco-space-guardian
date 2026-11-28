@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KSPO 스페이스 가디언 · 한국체육산업개발(KSPO&amp;CO) 공공데이터 활용 프로토타입</title>
+<meta name="description" content="한국체육산업개발(주) 개방 공공데이터(잔디시설정보·FAQ·월별주차현황·입출차정보)와 공시 대관 요율표로 공원 유휴공간 대관과 자산 보전을 함께 판단하는 프로토타입" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  body{font-family:Pretendard,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#f3f5f9;color:#0f172a}
+  .card{background:#fff;border:1px solid #dbe1ea;border-radius:10px}
+  .badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;border:1px solid}
+  .b-green{background:#ecfdf5;color:#065f46;border-color:#6ee7b7}.b-yellow{background:#fffbeb;color:#92400e;border-color:#fcd34d}
+  .b-red{background:#fff1f2;color:#9f1239;border-color:#fda4af}.b-gray{background:#f1f5f9;color:#334155;border-color:#cbd5e1}
+  .tabbtn{padding:10px 14px;font-size:13px;font-weight:700;border-bottom:2px solid transparent;color:#64748b;white-space:nowrap}
+  .tabbtn.on{border-color:#152c5b;color:#152c5b;background:#eef4ff}
+  .src{font-size:10.5px;color:#475569;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:4px;padding:1px 6px;display:inline-block}
+  .num-marker{width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .zone-label{background:transparent;border:0;box-shadow:none;font-weight:800;font-size:11px;color:#0b1e40;text-shadow:0 0 3px #fff,0 0 3px #fff}
+  .a4 h1{line-height:1.35;word-break:keep-all}
+  .a4 table{width:100%;border-collapse:collapse;font-size:12px}.a4 td,.a4 th{border:1px solid #94a3b8;padding:6px 8px;vertical-align:top}
+  .a4 th{background:#f1f5f9;text-align:left;width:22%}
+  .sample-mark{position:absolute;top:40%;left:50%;transform:translate(-50%,-50%) rotate(-24deg);font-size:64px;font-weight:900;color:rgba(220,38,38,.12);pointer-events:none;white-space:nowrap}
+  @media print{body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;left:0;top:0;width:100%}.no-print{display:none!important}}
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+<div class="bg-[#0b1e40] text-slate-200 text-[11px]">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap gap-x-4 gap-y-0.5 justify-between">
+    <span>2026 한국체육산업개발(주) 공공데이터 활용 경진대회 출품작 · <b>비공식 프로토타입</b> (기관이 운영하는 서비스가 아님)</span>
+    <span id="dataStamp" class="text-slate-300"></span>
+  </div>
+</div>
+<header class="bg-white border-b-2 border-[#152c5b] sticky top-0 z-[1001]">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-10 h-10 shrink-0 rounded-lg bg-[#152c5b] text-white font-black text-sm flex items-center justify-center">SG</div>
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-extrabold text-[#0b1e40] leading-tight">KSPO 스페이스 가디언</h1>
+        <p class="text-[11px] text-slate-500 leading-snug">한국체육산업개발(KSPO&amp;CO) 개방 공공데이터 기반 · 공원 유휴공간 대관 × 자산 보전 의사결정 프로토타입</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-md px-2 py-1 text-xs"><span class="font-semibold text-slate-600">기준일(행사일)</span>
+        <input id="simDate" type="date" class="font-bold text-[#0b1e40] bg-white border border-blue-300 rounded px-1.5 py-0.5 text-xs" /></label>
+      <select id="parkSelect" class="border border-slate-300 rounded-md px-2 py-1.5 text-xs font-bold text-[#0b1e40] bg-slate-50">
+        <option value="olympic">올림픽공원 (서울 송파구)</option><option value="misa">미사경정공원 (경기 하남시)</option></select>
+    </div>
+  </div>
+</header>
+
+<div class="bg-white border-b border-slate-200">
+  <div class="max-w-[1440px] mx-auto px-4 sm:px-6 pt-3">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
+      <div class="card p-3"><div class="text-[11px] font-bold text-slate-500">대관 검토 가능 구역</div><div id="kpiOk" class="text-xl font-extrabold text-emerald-700">-</div><div class="text-[11px] text-slate-500">AFI 70 미만 · 통제/휴식기 아님</div></div>
+      <div class="card p-3"><div class="text-[11px] font-bold text-slate-500">대관 제외 구역</div><div id="kpiLock" class="text-xl font-extrabold text-rose-700">-</div><div id="kpiLockSub" class="text-[11px] text-slate-500">잔디통제·휴식기·대관불가</div></div>
+      <div class="card p-3"><div class="text-[11px] font-bold text-slate-500">순찰 경로 (직선거리 기준)</div><div id="kpiPatrol" class="text-xl font-extrabold text-amber-700">-</div><div id="kpiPatrolSub" class="text-[11px] text-slate-500">-</div></div>
+      <div class="card p-3"><div class="text-[11px] font-bold text-slate-500">이달 방문 압력 지수</div><div id="kpiPress" class="text-xl font-extrabold text-[#152c5b]">-</div><div id="kpiPressSub" class="text-[11px] text-slate-500">-</div></div>
+    </div>
+    <nav class="flex overflow-x-auto -mb-px" role="tablist">
+      <button class="tabbtn on" data-tab="t1">1. 피로도·통제 지도</button>
+      <button class="tabbtn" data-tab="t2">2. 대관 매칭·공시요율 견적</button>
+      <button class="tabbtn" data-tab="t3">3. 사후 점검·ESG(제안)</button>
+      <button class="tabbtn" data-tab="t4">4. 데이터 출처</button>
+    </nav>
+  </div>
+</div>
+
+<main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1">
+  <!-- TAB 1 -->
+  <section id="t1" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-3 card p-3 flex flex-col lg:max-h-[720px]">
+      <div class="flex justify-between items-center mb-2"><h2 class="text-sm font-extrabold">구역 목록</h2><span id="zoneCount" class="badge b-gray"></span></div>
+      <div class="flex flex-wrap gap-1 mb-2" id="vegFilter">
+        <button data-v="all" class="vf text-[11px] font-bold px-2 py-1 rounded">전체</button>
+        <button data-v="grass" class="vf text-[11px] font-bold px-2 py-1 rounded">잔디·초지</button>
+        <button data-v="flower" class="vf text-[11px] font-bold px-2 py-1 rounded">초화·수변</button>
+        <button data-v="plaza" class="vf text-[11px] font-bold px-2 py-1 rounded">광장</button>
+      </div>
+      <button id="addZoneBtn" class="mb-2 py-1.5 rounded border border-[#152c5b] text-[#152c5b] text-xs font-bold hover:bg-blue-50">+ 지도 클릭으로 점검 구역 추가</button>
+      <div id="zoneList" class="space-y-1.5 overflow-y-auto pr-1 max-h-[340px] lg:max-h-none lg:flex-1"></div>
+    </div>
+    <div class="lg:col-span-5 card p-3 flex flex-col">
+      <div class="flex justify-between items-start gap-2 mb-2">
+        <div><h2 class="text-sm font-extrabold">공원 구역 피로도·통제 지도</h2>
+          <p id="mapHint" class="text-[11px] text-slate-500">구역을 누르면 상세 진단이 열립니다. 구역 경계는 프로토타입용 근사치입니다.</p></div>
+        <button id="mapStyleBtn" class="shrink-0 text-[11px] font-bold px-2 py-1 rounded bg-slate-100 border border-slate-300">밝은 지도</button>
+      </div>
+      <div id="map1" class="w-full h-[380px] sm:h-[560px] rounded border border-slate-300"></div>
+      <div class="flex flex-wrap gap-3 text-[11px] mt-2 text-slate-600">
+        <span><span class="inline-block w-2.5 h-2.5 bg-emerald-500 rounded-sm"></span> 대관 권장(AFI 0~39)</span>
+        <span><span class="inline-block w-2.5 h-2.5 bg-amber-500 rounded-sm"></span> 조건부(40~69)</span>
+        <span><span class="inline-block w-2.5 h-2.5 bg-rose-500 rounded-sm"></span> 제외(70+·통제·휴식기)</span>
+        <span><span class="inline-block w-2.5 h-2.5 bg-slate-400 rounded-sm"></span> 대관 불가</span>
+      </div>
+    </div>
+    <div class="lg:col-span-4 card p-3 flex flex-col gap-3">
+      <div id="detail"></div>
+      <div class="border-t border-slate-200 pt-2">
+        <div class="flex justify-between items-center mb-1"><span class="text-xs font-extrabold">AFI 구성 요인</span>
+          <div class="flex gap-1"><button id="afiInfoBtn" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 border border-slate-300">산출 근거</button>
+          <button id="afiEditBtn" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-50 border border-blue-300">현장값 보정</button></div></div>
+        <div class="h-28"><canvas id="afiChart"></canvas></div>
+        <div id="afiEditor" class="hidden mt-2 p-2.5 rounded bg-slate-50 border border-slate-300 text-[11px] space-y-2"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2 border-t border-slate-200 pt-2">
+        <button id="renameBtn" class="py-2 rounded border border-slate-300 text-xs font-bold text-[#152c5b]">구역명 수정</button>
+        <button id="restBtn" class="py-2 rounded bg-[#152c5b] text-white text-xs font-bold">휴식기 발령 (14일)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2 -->
+  <section id="t2" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-4 card p-4 h-fit space-y-3 text-xs">
+      <div><h2 class="text-sm font-extrabold">대관 조건</h2><p class="text-[11px] text-slate-500">행사일은 상단 기준일입니다. 요금은 기관 공시 요율표 기준(부가세 별도)입니다.</p></div>
+      <div><div class="font-bold mb-1">행사 유형</div><div class="grid grid-cols-3 gap-1.5" id="etBtns">
+        <button data-et="popup" class="et py-2 rounded border font-bold">팝업·전시</button>
+        <button data-et="run" class="et py-2 rounded border font-bold">걷기·달리기</button>
+        <button data-et="film" class="et py-2 rounded border font-bold">상업 촬영</button></div></div>
+      <div><div class="flex justify-between font-bold mb-1"><span>예상 입장객 (1일)</span><span><span id="crowdVal">800</span>명</span></div>
+        <input id="crowd" type="range" min="50" max="10000" step="50" value="800" class="w-full" /></div>
+      <div id="catRow"><div class="font-bold mb-1">행사 구분 (공시 요율 구분)</div>
+        <select id="cat" class="w-full border border-slate-300 rounded px-2 py-1.5"><option value="general">일반행사</option><option value="public">공공·문화예술행사</option></select></div>
+      <div id="slotRow"><div class="font-bold mb-1">사용 구간</div><div id="slots" class="grid grid-cols-2 gap-1"></div></div>
+      <div id="kmRow" class="hidden"><div class="font-bold mb-1">코스 거리 (km)</div><input id="km" type="number" min="1" max="42" value="5" class="w-full border border-slate-300 rounded px-2 py-1.5" /></div>
+      <div id="hourRow" class="hidden"><div class="font-bold mb-1">촬영 시간 (시간)</div><input id="hours" type="number" min="1" max="24" value="4" class="w-full border border-slate-300 rounded px-2 py-1.5" /></div>
+      <label class="flex items-center gap-2"><input id="holiday" type="checkbox" /> 공휴일 (주말 요율 적용)</label>
+      <label class="flex items-center gap-2"><input id="truck" type="checkbox" /> 대형 장비 차량 진입 필요 (구역 접근성 예시값 기준)</label>
+      <div class="rounded bg-blue-50 border border-blue-200 p-2.5 text-[11px] leading-relaxed">
+        • 제외: 잔디통제기간(15143220), 휴식기, AFI 70 이상, 수용 인원 초과, 대관 불가 구역<br/>
+        • 점수 = 자산 안전도(100−AFI) 55% + 홍보 노출(방문 압력) 30% + 유형 적합 15%</div>
+    </div>
+    <div class="lg:col-span-8 card p-4">
+      <div class="flex flex-wrap justify-between gap-2 border-b border-slate-200 pb-2 mb-3">
+        <div><h2 class="text-sm font-extrabold">추천 구역 Top 3 · 공시요율 견적</h2><p id="matchSub" class="text-[11px] text-slate-500"></p></div>
+      </div>
+      <div id="matchResults" class="space-y-3"></div>
+      <details class="mt-3 text-[11px] text-slate-600"><summary class="cursor-pointer font-bold">제외된 구역과 사유 보기</summary><ul id="excluded" class="mt-1 list-disc pl-5 space-y-0.5"></ul></details>
+    </div>
+  </section>
+
+  <!-- TAB 3 -->
+  <section id="t3" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div class="lg:col-span-6 card p-3"><div class="flex justify-between items-center mb-2"><h2 id="patrolTitle" class="text-sm font-extrabold">사후 점검 순찰 경로</h2><span id="patrolBadge" class="badge b-yellow"></span></div>
+      <div id="map2" class="w-full h-[360px] sm:h-[460px] rounded border border-slate-300"></div>
+      <p class="text-[11px] text-slate-500 mt-1">경로: 출발점에서 가장 가까운 지점부터 차례로 방문(최근접 이웃). 거리는 직선거리 합, 시간은 도보 4km/h + 지점당 5분으로 계산합니다.</p></div>
+    <div class="lg:col-span-6 space-y-4">
+      <div class="card p-3"><h2 class="text-sm font-extrabold mb-2">점검 지점 (방문 순서)</h2>
+        <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="bg-slate-100 text-left"><th class="p-2">순서</th><th class="p-2">대상</th><th class="p-2">재질</th><th class="p-2">점검 사유</th><th class="p-2">근거</th></tr></thead><tbody id="patrolBody" class="divide-y divide-slate-200"></tbody></table></div></div>
+      <div class="card p-3"><div class="flex justify-between items-center mb-2"><h2 class="text-sm font-extrabold">ESG 보존 환류 (제안 모델)</h2><button id="esgBtn" class="text-[11px] font-bold px-2.5 py-1 rounded bg-[#152c5b] text-white">견본 인증서</button></div>
+        <div id="esgBox" class="text-xs space-y-1"></div></div>
+    </div>
+  </section>
+
+  <!-- TAB 4 -->
+  <section id="t4" class="hidden card p-4">
+    <h2 class="text-sm font-extrabold mb-1">활용 데이터와 기준일</h2>
+    <p class="text-[11px] text-slate-500 mb-3">아래 정제 JSON은 저장소 <code>data/</code> 폴더에 있으며, <code>scripts/build_data.py</code>로 원본 CSV에서 다시 만들 수 있습니다.</p>
+    <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="bg-slate-100 text-left"><th class="p-2">구분</th><th class="p-2">데이터</th><th class="p-2">기간·기준</th><th class="p-2">화면에서 쓰는 곳</th></tr></thead><tbody id="srcBody" class="divide-y divide-slate-200"></tbody></table></div>
+    <h3 class="text-xs font-extrabold mt-4 mb-1">1단계 실증에서 연동할 OpenAPI (서비스키 발급 필요 · 현재 미연동)</h3>
+    <ul class="text-[11px] list-disc pl-5 text-slate-600 space-y-0.5">
+      <li>올림픽공원 대관정보 (15015212) — 장소별 행사 빈도로 유동·답압 요인 보정</li>
+      <li>올림픽공원 차량입출차, 공연, 날씨정보 등 연계 데이터 (15164822, 2025년 시간대별) — 공연·기상 조건별 방문 압력</li>
+      <li>실시간 주차현황 (15168686) — 동2·남2·북2문 주차 현황</li>
+      <li>올림픽공원 운영현황 (3074924) — 연·월 입장객 수</li></ul>
+    <p class="text-[11px] text-slate-500 mt-3">구역 경계, 구역별 기본 요인값(유동·기상·재질), 수용 인원, 차량 접근성은 프로토타입용 <b>예시값</b>이며 현장 실측으로 보정하는 항목입니다. 지도: © OpenStreetMap contributors, © CARTO.</p>
+  </section>
+</main>
+
+<div id="modal" class="hidden fixed inset-0 z-[2000] bg-black/50 flex items-center justify-center p-2 sm:p-4">
+  <div class="bg-white rounded-lg w-full max-w-3xl max-h-[92vh] flex flex-col">
+    <div class="flex justify-between items-center gap-2 px-4 py-3 border-b"><h3 id="modalTitle" class="font-extrabold text-sm leading-snug"></h3><button id="modalClose" class="text-slate-500 text-xl leading-none px-2" aria-label="닫기">×</button></div>
+    <div id="modalBody" class="overflow-y-auto p-4 text-xs leading-relaxed"></div>
+    <div class="flex justify-end gap-2 px-4 py-3 border-t no-print"><button id="modalPrint" class="hidden px-3 py-1.5 rounded bg-[#152c5b] text-white text-xs font-bold">인쇄 / PDF 저장</button><button id="modalClose2" class="px-3 py-1.5 rounded border text-xs font-bold">닫기</button></div>
+  </div>
+</div>
+<div id="printArea" class="hidden"></div>
+<div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[3000] bg-[#0b1e40] text-white text-xs px-4 py-2 rounded shadow-lg max-w-[90vw]"></div>
+
+<script id="appData" type="application/json">{"turf":{"dataset":"15143220","title":"한국체육산업개발주식회사_잔디시설정보","url":"https://www.data.go.kr/data/15143220/fileData.do","modified":"2026-09-21","checked":"2026-11-28","rows":[{"place":"나홀로나무","kind":"개방시간","value":"연중 상시개방"},{"place":"피크닉장","kind":"개방시간","value":"연중 상시개방"},{"place":"가족놀이동산","kind":"개방시간","value":"연중 상시개방"},{"place":"나홀로나무","kind":"개방시간","value":"연중 상시개방"},{"place":"88마당","kind":"개방시간","value":"06-01 ~ 10-31"},{"place":"지구촌공원","kind":"개방시간","value":"06-01 ~ 10-31"},{"place":"전시마당","kind":"개방시간","value":"06-01 ~ 10-31"},{"place":"잔디통제시기","kind":"출입금지기간","value":"11-01 ~ 익년05-31"}],"control":{"from":"11-01","to":"05-31","raw":"11-01 ~ 익년05-31"},"seasonal":["88마당","전시마당","지구촌공원"],"always":["가족놀이동산","나홀로나무","피크닉장"]},"faq":{"dataset":"15089962","title":"한국체육산업개발주식회사_자주 묻는 질문정보","url":"https://www.data.go.kr/data/15089962/fileData.do","checked":"2026-11-28","items":{"rose_commercial":{"id":"18975","q":"장미광장은 예약을 해야 관람할 수 있나요","a":"장미꽃이 피는 시기는 매년5월 10월 두번입니다봄장미가 만개하는 시기에 장미광장을 개장하여 운영하고 있으나고객의 편의와 자유로운 관람을 위하여연중 무휴로개방하고 있으며별도의 예약절차 없이 이용이 가능하십니다단 상업적인 목적으로 이용을원하실 경우 별도의 절차에 따라대관신청을받고 있음을 알려드립니다","date":"2024-07-09"},"filming":{"id":"18982","q":"올림픽공원 촬영문의 드립니다","a":"저희 올림픽공원에서는 상업적 목적의 촬영에는 소정의 촬영료를 부과하고 있습니다촬영료는 4시간 기준 300000원(부가세 별도)이며 이후 초과시간당 75000원(부가세 별도)이 부과됩니다촬영을 진행하시려면 먼저 촬영장소를 확인하시고 온라인대관예약시스템을 이용해 신청하시면 진행이 가능합니다순수 졸업작품 촬영 등 비상업적 촬영을 하시는 경우 유선 문의 및 촬영협조 공문을 보내주시면 촬영료 없이 진행될 수 있도록 협조하겠습니다관련 세부사항에 대한 촬영문의는 전화 02)2180-3516으로 전화주시면 자세히 설명드리겠습니다","date":"2024-09-19"},"hours":{"id":"18985","q":"올림픽공원 이용시간이 어떻게 되나요","a":"올림픽공원의 이용시간은 도보나 자전거 출입시 오전 5시~밤 10시 평화의광장 만남의광장 지역은 밤 12시까지이고차량을 이용하여출입하실 경우오전 6시~밤 10시까지 개방하고 있습니다(야간행사 개최시 제외)시설물 안전과 방문객의 신변보호를 위해 밤 10시 이후에는 평화의 광장 만남의 광장을 제외한 공원 안쪽으로의 출입을 금하고 있습니다","date":"2024-07-09"},"tent_misa":{"id":"18994","q":"미사경정공원 잔디밭에 텐트를 쳐도 되나요","a":"미사경정공원 잔디밭에는 가족단위나 휴식을 즐기기 위해 오시는 고객님이 대부분입니다 잔디밭에 따가운 햇살을 피하기 위한 나무그늘 밑에 돗자리는 가능하나텐트나 지주를 세우고 폴대를 박아 잔디에 손상을 주고 경관을 차단하는 그늘막 및 타프는 금지하고 있습니다 미사경정공원은 대중이 이용하는 시설로서 모든 분들이 이용하시는데 불편함이 없도록 노력하고 있습니다","date":"2024-07-09"},"turf_season":{"id":"19004","q":"올림픽공원 잔디지역 이용시기","a":"올림픽공원 내 잔디지역은 일부구역을 제외하고 기간 제한없이 이용할 수 있습니다 88잔디마당 지구촌공원 소마미술관은 잔디 휴면기 및 신초발아기를 제외하고 61 ~ 1031 기간 중 전면 개방하고 있사오니 이용에 참고 부탁드립니다","date":"2024-07-09"},"drone":{"id":"19040","q":"드론 비행 가능한가요","a":"1 개인 드론 비행: 운행 불가    올림픽공원은 다중이용시설로 안전사고 우려로 개인 드론 비행은 불가합니다(항공안전법 시행규칙 제310조 의거) 2 대관행사: 정부 인허가 승인 후 운행가능    콘서트 등 대관행사로 인한 운행을 협의하여 진행 합니다 (관련부서: 문화사업팀)    * 보험가입 및 정부 인허가 승인은 대관사용자가 합니다 (드론 원스탑 민원서비스","date":"2024-07-09"}},"filming":{"base_hours":4,"base_fee":300000,"extra_per_hour":75000,"vat":"별도","source_id":"18982"}},"monthly":{"dataset":"15131671","title":"한국체육산업개발주식회사_월별주차현황","url":"https://www.data.go.kr/data/15131671/fileData.do","period":"2023-01 ~ 2025-12","checked":"2026-11-28","parks":{"olympic":{"name":"올림픽공원","avg_by_month":{"1":56591,"2":57634,"3":78425,"4":84405,"5":99108,"6":85812,"7":64980,"8":74928,"9":81668,"10":101093,"11":82796,"12":73986},"index_by_month":{"1":0.721,"2":0.735,"3":1.0,"4":1.076,"5":1.263,"6":1.094,"7":0.828,"8":0.955,"9":1.041,"10":1.289,"11":1.055,"12":0.943},"overall_month_avg":78452},"misa":{"name":"미사경정공원","avg_by_month":{"1":23319,"2":27283,"3":50869,"4":108681,"5":81960,"6":68926,"7":47179,"8":50284,"9":63329,"10":96586,"11":61777,"12":36149},"index_by_month":{"1":0.391,"2":0.457,"3":0.852,"4":1.821,"5":1.373,"6":1.155,"7":0.79,"8":0.842,"9":1.061,"10":1.618,"11":1.035,"12":0.606},"overall_month_avg":59695}}},"entries":{"dataset":"15138735","title":"한국체육산업개발주식회사_올림픽공원 입출차 정보","url":"https://www.data.go.kr/data/15138735/fileData.do","period":"2024-07-01 ~ 2024-07-31","records":215528,"days":31,"checked":"2026-11-28","daily_avg":6953,"weekday_avg":{"0":6890,"1":6860,"2":6859,"3":6842,"4":7428,"5":7282,"6":6568},"weekday_index":{"0":0.991,"1":0.987,"2":0.987,"3":0.984,"4":1.068,"5":1.047,"6":0.945},"hour_share":{"0":0.0015,"1":0.001,"2":0.0008,"3":0.001,"4":0.0028,"5":0.0377,"6":0.0422,"7":0.0369,"8":0.0963,"9":0.078,"10":0.076,"11":0.0497,"12":0.0545,"13":0.0742,"14":0.0616,"15":0.0661,"16":0.0633,"17":0.0629,"18":0.0638,"19":0.0544,"20":0.0479,"21":0.0177,"22":0.0069,"23":0.0028}},"fees":{"title":"한국체육산업개발(주) 대관료 산정 기준 (기관 홈페이지 공시 요율표)","checked":"2026-11-28","vat":"부가가치세 별도","olympic":{"source":"https://www.ksponco.or.kr/olympicpark/menu.es?mid=a10405040100","slots":{"am":"오전 09:00~14:00","pm":"오후 14:00~19:00","night":"야간 19:00~24:00","late":"심야 24:00~익일 09:00"},"venues":{"평화의광장":{"public":{"wd":{"am":393000,"pm":393000,"night":512000,"late":512000},"we":{"am":512000,"pm":512000,"night":664000,"late":664000}},"general":{"wd":{"am":512000,"pm":512000,"night":664000,"late":664000},"we":{"am":664000,"pm":664000,"night":864000,"late":864000}}},"88마당":{"fullday":true,"public":{"wd":3120000,"we":4056000},"general":{"wd":3900000,"we":5070000}},"88호수 수변무대":{"public":{"wd":{"am":156000,"pm":156000,"night":203000,"late":203000},"we":{"am":203000,"pm":203000,"night":264000,"late":264000}},"general":{"wd":{"am":223000,"pm":223000,"night":290000,"late":290000},"we":{"am":290000,"pm":290000,"night":374000,"late":374000}}},"한얼광장":{"public":{"wd":{"am":260000,"pm":260000,"night":338000,"late":338000},"we":{"am":338000,"pm":338000,"night":439000,"late":439000}},"general":{"wd":{"am":439000,"pm":439000,"night":570000,"late":570000},"we":{"am":570000,"pm":570000,"night":742000,"late":742000}}},"피크닉광장":{"public":{"wd":{"am":130000,"pm":130000,"night":169000,"late":169000},"we":{"am":169000,"pm":169000,"night":220000,"late":220000}},"general":{"wd":{"am":220000,"pm":220000,"night":286000,"late":286000},"we":{"am":286000,"pm":286000,"night":371000,"late":371000}}},"만남의광장":{"public":{"wd":{"am":260000,"pm":260000,"night":338000,"late":338000},"we":{"am":338000,"pm":338000,"night":439000,"late":439000}},"general":{"wd":{"am":439000,"pm":439000,"night":570000,"late":570000},"we":{"am":570000,"pm":570000,"night":742000,"late":742000}}},"몽촌해자 수변무대":{"public":{"wd":{"am":217000,"pm":217000,"night":282000,"late":282000},"we":{"am":282000,"pm":282000,"night":366000,"late":366000}},"general":{"wd":{"am":310000,"pm":310000,"night":403000,"late":403000},"we":{"am":403000,"pm":403000,"night":523000,"late":523000}}},"기타 옥외시설":{"public":{"wd":{"am":119000,"pm":119000,"night":155000,"late":155000},"we":{"am":155000,"pm":155000,"night":201000,"late":201000}},"general":{"wd":{"am":171000,"pm":171000,"night":221000,"late":221000},"we":{"am":221000,"pm":221000,"night":286000,"late":286000}}}},"run_per_person_km":{"wd":500,"we":650},"extras":{"cleanup_per_person":500,"turf_per_person":300},"deposit_rule":"계약금은 예상대관료의 10% (문화예술행사 30%) — 올림픽시설물 대관 운영 시행세칙 제5조③","tent_rule":"옥외시설 잔디지역 대관행사 시 천막 등 시설물 설치 금지, 부득이한 경우 설치수수료 징수 — 대관 운영 시행세칙","filming":{"source":"FAQ 15089962 #18982","base_hours":4,"base":300000,"extra":75000}},"misa":{"source":"https://www.ksponco.or.kr/olympicpark/menu.es?mid=a10405040400","slots":{"early":"조조 06:00~09:00","am":"오전 09:00~13:30","pm":"오후 13:30~18:00","night":"야간 18:00~24:00","late":"심야 00:00~06:00"},"venues":{"관리동 및 운영동 앞 광장":{"general":{"wd":{"early":171000,"am":343000,"pm":343000,"night":446000,"late":312000},"we":{"early":223000,"am":446000,"pm":446000,"night":580000,"late":406000}}},"잔디마당 A":{"general":{"wd":{"early":264000,"am":528000,"pm":528000,"night":686000,"late":480000},"we":{"early":330000,"am":660000,"pm":660000,"night":858000,"late":600000}}},"잔디마당 B":{"general":{"wd":{"early":158000,"am":317000,"pm":317000,"night":412000,"late":288000},"we":{"early":198000,"am":396000,"pm":396000,"night":515000,"late":360000}}},"내부도로":{"general":{"wd":{"early":288000,"am":576000,"pm":576000,"night":748000,"late":523000},"we":{"early":288000,"am":576000,"pm":576000,"night":748000,"late":523000}}},"후문원형광장":{"general":{"wd":{"early":203000,"am":406000,"pm":406000,"night":527000,"late":368000},"we":{"early":263000,"am":527000,"pm":527000,"night":685000,"late":479000}}}},"notice":"현재 워밍업장 대관 불가 (기관 요율표 공지)","extras":{"cleanup_per_person":500,"turf_per_person":300,"tent_per_unit":15000},"filming":{"source":"미사경정공원 대관료 산정 기준 (촬영료)","base_hours":4,"base":600000,"extra":150000,"note":"TV·드라마·유튜브·영화·CF 등 영리목적 기준 (일반사진·화보: 40만 원/4시간, 초과 10만 원/시간)"}}},"zones":{"note":"구역 경계·기본 요인값(base)·수용인원은 프로토타입용 예시값이며 현장 실측으로 보정하는 항목입니다. venue는 기관 공시 요율표의 장소명입니다.","centers":{"olympic":[37.52,127.122],"misa":[37.5635,127.2035]},"zones":[{"id":"z1","park":"olympic","name":"평화의광장 (세계평화의문)","vegCat":"plaza","vegType":"석재·포장 광장","base":[22,18,34],"venue":"평화의광장","types":["popup","run","film"],"capacity":4000,"truckOk":true,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":"약 28,000㎡ (기관 공시)","note":null,"assets":"세계평화의문, 대형 석재 조형물 2점","coords":[[37.5175,127.11698],[37.51791,127.11707],[37.51835,127.11685],[37.51867,127.1164],[37.51885,127.11591],[37.51897,127.11543],[37.519,127.11492],[37.51884,127.11446],[37.51851,127.11421],[37.51808,127.11422],[37.51767,127.11443],[37.51732,127.11478],[37.51707,127.11526],[37.51699,127.11578],[37.51705,127.11625],[37.51722,127.11666]]},{"id":"z2","park":"olympic","name":"만남의광장 & 북2문 광장","vegCat":"plaza","vegType":"석재·포장 광장","base":[34,20,38],"venue":"만남의광장","types":["popup","run","film"],"capacity":3000,"truckOk":true,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"청동 조각 4점 (반경 40m)","coords":[[37.52397,127.12018],[37.52426,127.11996],[37.52447,127.11959],[37.52452,127.1191],[37.52442,127.11858],[37.52422,127.11811],[37.52395,127.11769],[37.5236,127.11736],[37.5232,127.1173],[37.5229,127.11758],[37.52278,127.11805],[37.52277,127.11853],[37.5228,127.11901],[37.52293,127.11954],[37.52322,127.12],[37.5236,127.12022]]},{"id":"z3","park":"olympic","name":"KSPO DOME 전면 광장","vegCat":"plaza","vegType":"석재·포장 광장","base":[42,24,32],"venue":"기타 옥외시설","types":["popup","run","film"],"capacity":3000,"truckOk":true,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"올림픽 상징 조형물 2점","coords":[[37.51839,127.1281],[37.51885,127.12805],[37.51926,127.1279],[37.51966,127.12767],[37.52003,127.12728],[37.52023,127.12674],[37.52018,127.1262],[37.51994,127.1258],[37.51959,127.12554],[37.51916,127.12546],[37.51872,127.1256],[37.51834,127.12593],[37.51805,127.12636],[37.51784,127.12686],[37.51778,127.12742],[37.51798,127.12789]]},{"id":"z4","park":"olympic","name":"몽촌토성 서측 숲·산책로","vegCat":"grass","vegType":"혼효림·산림 식생","base":[38,44,46],"venue":null,"types":["film"],"capacity":300,"truckOk":false,"heritage":true,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"몽촌토성 서측 성벽·목책","coords":[[37.52141,127.11952],[37.5219,127.11923],[37.52222,127.11876],[37.52242,127.11822],[37.5225,127.1176],[37.52233,127.11693],[37.52182,127.11647],[37.52117,127.11642],[37.52064,127.11664],[37.52019,127.1169],[37.51974,127.11722],[37.5194,127.11775],[37.51941,127.11843],[37.51976,127.119],[37.52027,127.11937],[37.52083,127.11955]]},{"id":"z5","park":"olympic","name":"몽촌토성 나홀로나무 언덕","vegCat":"grass","vegType":"양잔디·사적 보호초지","base":[84,72,80],"venue":null,"types":["film"],"capacity":200,"truckOk":false,"heritage":true,"turf":"always","turfPlace":"나홀로나무","notRentable":null,"area":null,"note":null,"assets":"사적 몽촌토성·나홀로나무","coords":[[37.52184,127.12216],[37.52235,127.12232],[37.52294,127.12218],[37.52338,127.12165],[37.52354,127.12095],[37.52347,127.12029],[37.52326,127.11971],[37.52288,127.11928],[37.52238,127.11912],[37.52187,127.11919],[37.52136,127.11939],[37.52086,127.11978],[37.52052,127.12042],[37.52057,127.12116],[37.52096,127.12168],[37.52142,127.12194]]},{"id":"z6","park":"olympic","name":"몽촌토성 북측 능선 숲","vegCat":"grass","vegType":"천연 수림·초지","base":[28,36,36],"venue":null,"types":["film"],"capacity":300,"truckOk":false,"heritage":true,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"서울백제어린이박물관 인근 녹지","coords":[[37.52384,127.12357],[37.52426,127.12357],[37.52471,127.12332],[37.52507,127.12271],[37.52516,127.1219],[37.52501,127.1212],[37.52477,127.1207],[37.52452,127.12025],[37.52417,127.11988],[37.52371,127.11985],[37.52329,127.12028],[37.52303,127.12097],[37.52292,127.12171],[37.52294,127.12242],[37.52313,127.12304],[37.52346,127.12342]]},{"id":"z7","park":"olympic","name":"몽촌토성 남측 내성 잔디밭","vegCat":"grass","vegType":"한국잔디 (들잔디)","base":[46,50,48],"venue":null,"types":["film"],"capacity":300,"truckOk":false,"heritage":true,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"몽촌역사관·움집터 주변 초지","coords":[[37.51973,127.12225],[37.52022,127.12197],[37.52052,127.12143],[37.52067,127.12082],[37.52065,127.12018],[37.52044,127.11958],[37.52005,127.11914],[37.5196,127.11886],[37.5191,127.11871],[37.51856,127.11878],[37.51814,127.11925],[37.51806,127.11995],[37.51824,127.1206],[37.51849,127.12112],[37.51876,127.12164],[37.51917,127.12211]]},{"id":"z8","park":"olympic","name":"소마미술관 조각잔디원","vegCat":"grass","vegType":"한국잔디 (들잔디)","base":[32,36,42],"venue":"기타 옥외시설","types":["film","popup"],"capacity":600,"truckOk":false,"heritage":false,"turf":"faq_season","turfPlace":"소마미술관 (FAQ #19004)","notRentable":null,"area":null,"note":null,"assets":"소마미술관 야외 조각 8점","coords":[[37.5163,127.11839],[37.51678,127.11839],[37.5172,127.11806],[37.51746,127.1176],[37.51763,127.11715],[37.51778,127.11666],[37.51777,127.1161],[37.51751,127.11565],[37.51708,127.11548],[37.51663,127.11555],[37.51622,127.11577],[37.51587,127.11614],[37.51567,127.11662],[37.51564,127.11714],[37.51573,127.11763],[37.51594,127.11808]]},{"id":"z9","park":"olympic","name":"88잔디마당 (중앙 대형 초지)","vegCat":"grass","vegType":"천연잔디 (대형 초지)","base":[92,82,78],"venue":"88마당","types":["popup","run","film"],"capacity":10000,"truckOk":true,"heritage":false,"turf":"seasonal","turfPlace":"88마당","notRentable":null,"area":"약 33,000㎡ (기관 공시)","note":null,"assets":"천연잔디 및 북측 배수로","coords":[[37.52047,127.12481],[37.52097,127.1248],[37.52146,127.12456],[37.52185,127.1241],[37.52208,127.12352],[37.52219,127.12289],[37.52217,127.12223],[37.52189,127.12165],[37.52138,127.12142],[37.52083,127.1216],[37.5204,127.12198],[37.52002,127.12237],[37.51966,127.12287],[37.51946,127.12354],[37.51958,127.12421],[37.51998,127.12464]]},{"id":"z10","park":"olympic","name":"한얼광장 조각공원 존","vegCat":"grass","vegType":"양잔디·조각 초지","base":[54,60,76],"venue":"한얼광장","types":["popup","film"],"capacity":1500,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"청동·석재 조각품 12점 밀집","coords":[[37.52331,127.12621],[37.52361,127.12586],[37.52387,127.1255],[37.52407,127.125],[37.52404,127.12435],[37.52371,127.12376],[37.52322,127.12342],[37.52273,127.12329],[37.52227,127.12334],[37.52189,127.1236],[37.52167,127.12406],[37.52161,127.12461],[37.52168,127.12521],[37.5219,127.12583],[37.52234,127.12632],[37.52288,127.12644]]},{"id":"z11","park":"olympic","name":"피크닉장 동북측 수림 초지","vegCat":"grass","vegType":"한국잔디·수림대","base":[44,46,46],"venue":"피크닉광장","types":["popup","film"],"capacity":1000,"truckOk":false,"heritage":false,"turf":"always","turfPlace":"피크닉장","notRentable":null,"area":null,"note":null,"assets":"가족 쉼터 목재 파고라 6동","coords":[[37.52298,127.12852],[37.52344,127.12859],[37.52391,127.12847],[37.52437,127.1282],[37.52478,127.12775],[37.52498,127.12714],[37.52485,127.12658],[37.52452,127.12623],[37.52415,127.12602],[37.52376,127.12585],[37.52327,127.12582],[37.52276,127.12611],[37.52244,127.12666],[37.52235,127.12725],[37.52242,127.12778],[37.52263,127.12823]]},{"id":"z12","park":"olympic","name":"남2문·올림픽홀 숲속 녹지","vegCat":"grass","vegType":"혼효림·잔디 완충지","base":[28,32,34],"venue":"기타 옥외시설","types":["popup","film"],"capacity":800,"truckOk":true,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"올림픽홀 인근 야외 조각 5점","coords":[[37.51539,127.12421],[37.51579,127.1245],[37.51635,127.12443],[37.51687,127.12398],[37.51723,127.12339],[37.51744,127.12279],[37.5175,127.1222],[37.51735,127.1217],[37.51701,127.1214],[37.51657,127.12126],[37.51606,127.12129],[37.5155,127.12157],[37.51506,127.12214],[37.51491,127.12281],[37.51501,127.12335],[37.51517,127.12378]]},{"id":"z13","park":"olympic","name":"몽촌해자 수변 데크·갈대원","vegCat":"flower","vegType":"수변 습지·갈대","base":[42,54,48],"venue":"몽촌해자 수변무대","types":["popup","film"],"capacity":700,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"음악분수 및 수변 데크","coords":[[37.51854,127.11946],[37.51893,127.11925],[37.51921,127.11886],[37.51922,127.11832],[37.51897,127.11785],[37.51863,127.11752],[37.51828,127.11727],[37.51788,127.11705],[37.5174,127.11702],[37.51702,127.1173],[37.51686,127.11778],[37.51689,127.11828],[37.51704,127.11875],[37.51731,127.11916],[37.51769,127.11943],[37.51812,127.11951]]},{"id":"z14","park":"olympic","name":"88호수 수변 산책로","vegCat":"flower","vegType":"수변 습지·갈대","base":[46,58,52],"venue":"88호수 수변무대","types":["film","run"],"capacity":500,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"수변 무대 및 수중 조각 2점","coords":[[37.52088,127.12824],[37.52135,127.12819],[37.52178,127.12795],[37.52214,127.12762],[37.5224,127.12717],[37.5225,127.12665],[37.52243,127.12616],[37.52223,127.12573],[37.52191,127.12539],[37.52145,127.12529],[37.52098,127.12553],[37.52067,127.126],[37.52051,127.12648],[37.52038,127.12694],[37.52031,127.12748],[37.52047,127.12799]]},{"id":"z15","park":"olympic","name":"들꽃마루 & 야생화 언덕","vegCat":"flower","vegType":"초화류·야생화","base":[50,60,58],"venue":"기타 옥외시설","types":["film"],"capacity":300,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"목재 데크·식생 보호구역","coords":[[37.51423,127.12714],[37.51467,127.12715],[37.51511,127.12691],[37.51546,127.1266],[37.5158,127.12626],[37.51612,127.1258],[37.51623,127.12524],[37.51606,127.12479],[37.5157,127.12458],[37.5153,127.12455],[37.51489,127.12464],[37.51448,127.1249],[37.51416,127.12532],[37.51397,127.1258],[37.51388,127.12631],[37.51394,127.12681]]},{"id":"z16","park":"olympic","name":"장미광장 & 성내천 수변","vegCat":"flower","vegType":"초화류·장미원","base":[30,42,42],"venue":"기타 옥외시설","types":["film","popup"],"capacity":600,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"장미 아치 및 경관 특화 구역","coords":[[37.51558,127.12927],[37.51597,127.12941],[37.51641,127.12936],[37.51681,127.12911],[37.51713,127.12874],[37.51736,127.12828],[37.51743,127.12776],[37.51725,127.1273],[37.51685,127.12707],[37.51641,127.12708],[37.51601,127.12716],[37.5156,127.1273],[37.51518,127.12761],[37.51495,127.12811],[37.515,127.12863],[37.51525,127.12902]]},{"id":"m1","park":"misa","name":"경정공원 관람동 전면 광장","vegCat":"plaza","vegType":"석재·포장 광장","base":[20,22,26],"venue":"관리동 및 운영동 앞 광장","types":["popup","run","film"],"capacity":3000,"truckOk":true,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"경정 관람동·수변 조형물","coords":[[37.55697,127.20931],[37.55738,127.20943],[37.55785,127.20942],[37.55836,127.20926],[37.55886,127.20893],[37.55926,127.20847],[37.55951,127.20797],[37.5596,127.20747],[37.55948,127.20705],[37.55909,127.20685],[37.55856,127.20694],[37.55805,127.20721],[37.55759,127.20753],[37.55714,127.20793],[37.55678,127.20845],[37.55672,127.20897]]},{"id":"m2","park":"misa","name":"조정호수 서측 벚꽃길 (남단)","vegCat":"flower","vegType":"수변 가로수·데크","base":[32,36,35],"venue":"내부도로","types":["run","film"],"capacity":2000,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"겹벚꽃 군락·수변 벤치","coords":[[37.55896,127.20499],[37.55938,127.20501],[37.55989,127.20484],[37.56043,127.20458],[37.56104,127.2042],[37.56165,127.20364],[37.56204,127.20303],[37.5621,127.20257],[37.56193,127.20231],[37.56161,127.2022],[37.56116,127.20227],[37.56057,127.20255],[37.55997,127.20301],[37.55943,127.20356],[37.55901,127.20415],[37.55882,127.20468]]},{"id":"m3","park":"misa","name":"잔디 피크닉장 A구역 (중앙 서측)","vegCat":"grass","vegType":"한국잔디 (들잔디)","base":[78,72,74],"venue":"잔디마당 A","types":["popup","film"],"capacity":2000,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"천연잔디 가족 피크닉 구역","coords":[[37.5628,127.20206],[37.56309,127.20225],[37.56358,127.2022],[37.56419,127.20192],[37.56481,127.20148],[37.5654,127.20091],[37.5658,127.20029],[37.56585,127.19979],[37.56558,127.19956],[37.5652,127.1995],[37.56478,127.19948],[37.56421,127.19962],[37.56353,127.20005],[37.56298,127.20068],[37.56272,127.20127],[37.56269,127.20172]]},{"id":"m4","park":"misa","name":"조정호수 북서측 수림 초지","vegCat":"grass","vegType":"혼효림·잔디 초지","base":[28,34,32],"venue":"잔디마당 B","types":["popup","film"],"capacity":1000,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"북서측 수림대 및 쉼터","coords":[[37.56688,127.19899],[37.5671,127.19923],[37.56753,127.19931],[37.56819,127.19906],[37.56884,127.19851],[37.5693,127.1979],[37.56958,127.19736],[37.56973,127.19687],[37.56966,127.19648],[37.56933,127.19632],[37.56882,127.19639],[37.56821,127.19664],[37.56756,127.19709],[37.567,127.19769],[37.56672,127.19827],[37.56674,127.19869]]},{"id":"m5","park":"misa","name":"조정호수 동측 산책로 (북단)","vegCat":"flower","vegType":"수변 습지·갈대","base":[44,54,46],"venue":"내부도로","types":["run","film"],"capacity":1500,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"수변 생태 데크·갈대 군락","coords":[[37.56765,127.202],[37.56796,127.20213],[37.56845,127.20206],[37.56909,127.20176],[37.56976,127.20123],[37.57027,127.20061],[37.57054,127.20008],[37.57069,127.19963],[37.57074,127.19921],[37.57053,127.19895],[37.57,127.19905],[37.56931,127.19947],[37.56868,127.20003],[37.56817,127.20059],[37.56777,127.20115],[37.56757,127.20166]]},{"id":"m6","park":"misa","name":"워밍업장·동측 다목적 초지","vegCat":"grass","vegType":"양잔디 (스포츠 잔디)","base":[46,40,46],"venue":null,"types":[],"capacity":0,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":"현재 워밍업장 대관 불가 (기관 요율표 공지)","area":null,"note":null,"assets":"다목적 스포츠 잔디 구장","coords":[[37.56395,127.20509],[37.56433,127.20525],[37.56496,127.20505],[37.56559,127.20466],[37.56616,127.20422],[37.56669,127.2037],[37.56707,127.20313],[37.5672,127.20262],[37.5671,127.20225],[37.5668,127.20204],[37.56627,127.20207],[37.56561,127.20242],[37.56503,127.20296],[37.56461,127.20351],[37.56426,127.20403],[37.56397,127.2046]]},{"id":"m7","park":"misa","name":"후문원형광장·동남 녹지","vegCat":"grass","vegType":"한국잔디·가로수","base":[26,30,32],"venue":"후문원형광장","types":["popup","run","film"],"capacity":1500,"truckOk":true,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":null,"assets":"수변 녹지 및 보행 데크","coords":[[37.56024,127.20801],[37.56058,127.2082],[37.56116,127.20805],[37.56179,127.20766],[37.56233,127.20719],[37.56285,127.2067],[37.56334,127.20611],[37.56358,127.20551],[37.56341,127.20515],[37.56294,127.20511],[37.56238,127.20527],[37.56181,127.20554],[37.56121,127.20595],[37.56068,127.20649],[37.56032,127.20707],[37.56017,127.2076]]},{"id":"m8","park":"misa","name":"남측 생태연못·수변 습지원","vegCat":"flower","vegType":"초화류·수변 습지","base":[64,78,76],"venue":null,"types":["film"],"capacity":100,"truckOk":false,"heritage":false,"turf":null,"turfPlace":null,"notRentable":null,"area":null,"note":"공시 대관 요율 없음 — 생태 보전 구역(촬영만 협의)","assets":"생태 관찰 데크·수련 연못","coords":[[37.55839,127.20631],[37.55871,127.2064],[37.55907,127.20641],[37.55949,127.20629],[37.55994,127.206],[37.5603,127.20559],[37.56054,127.20515],[37.56065,127.20472],[37.56052,127.2044],[37.56016,127.20431],[37.55972,127.20442],[37.55932,127.20461],[37.55889,127.20483],[37.55844,127.20519],[37.55814,127.20567],[37.55814,127.20609]]}]},"patrol":{"refs":{"turf":{"cite":"서진열·정종일·김민철·정정성·심두보·송선화·오지현·심상인 (2015). 답압이 한국잔디의 생육에 미치는 영향. Weed & Turfgrass Science, 4(3), 256-261.","url":"https://www.kci.go.kr/kciportal/ci/sereArticleSearch/ciSereArtiView.kci?sereArticleSearchBean.artiId=ART002032951","verified":"KCI·DBpia 서지 확인 (2026-11-28)"},"bronze":{"cite":"Kwon, H.H. 외 5인 (2017). A Study on Conservation and Material Characteristics of Outdoor Bronze Sculpture: Kim Chan Shik's 'Feeling'. 보존과학회지(Journal of Conservation Science), 33(3), 155-165.","url":"https://doi.org/10.12654/jcs.2017.33.3.01","verified":"Crossref DOI 서지 확인 (2026-11-28)"},"wood":{"cite":"Ra, J.B. (2019). Ten-Year Performance of Shell-Treated Wooden Deck. 목재공학(Journal of the Korean Wood Science and Technology), 47(6), 667-673.","url":"https://doi.org/10.5658/wood.2019.47.6.667","verified":"Crossref DOI 서지 확인 (2026-11-28)"}},"patrol":{"olympic":{"start":{"name":"평화의광장 (출발)","latlng":[37.5183,127.1157]},"points":[{"name":"88잔디마당 북측 배수로","mat":"천연잔디","zone":"z9","risk":"공식 잔디통제기간 중 출입·답압 관리","action":"통제선·배수로 점검","ref":"turf","basis":["잔디시설정보 15143220: 88마당 개방 06-01~10-31, 잔디통제 11-01~익년 05-31","FAQ 15089962 #19004: 잔디 휴면기·신초발아기 제외 6/1~10/31 개방"],"sop":"통제 표지·펜스 상태 확인 → 배수로 퇴적물 확인 → 답압 흔적 사진 기록"},{"name":"한얼광장 조각공원 존 청동 조각","mat":"청동","zone":"z10","risk":"관람객 접촉·우수 노출","action":"표면 상태 점검","ref":"bronze","basis":["조각공원 200여 점 (기관 공시)"],"sop":"표면 오염·부식 변화 사진 기록 → 전문 보존처리 필요 여부 판단 (세척·왁스 코팅은 보존 전문가 수행)"},{"name":"소마미술관 조각잔디원","mat":"한국잔디","zone":"z8","risk":"휴면기 잔디 출입","action":"출입 통제 상태 확인","ref":"turf","basis":["FAQ 15089962 #19004: 소마미술관 잔디 6/1~10/31 개방"],"sop":"통제 표지 확인 → 훼손 구간 기록"},{"name":"평화의광장 보행로 경계석","mat":"석재","zone":"z1","risk":"행사 장비 차량 통행 후 단차","action":"단차·침하 육안 점검","ref":null,"basis":["평화의광장 대관 용도: 기념행사·야외공연·달리기대회·CF촬영 (기관 공시)"],"sop":"행사 전후 단차 사진 비교 → 보수 필요 구간 시설팀 이관"},{"name":"들꽃마루 목재 데크 계단","mat":"목재","zone":"z15","risk":"강우 후 습윤·체결부 이완","action":"체결부·표면 점검","ref":"wood","basis":[],"sop":"돌출 피스·들뜬 판재 확인 → 교체·재도장 필요 여부 기록"}]},"misa":{"start":{"name":"관리동 앞 광장 (출발)","latlng":[37.5615,127.2075]},"points":[{"name":"잔디마당 A (피크닉)","mat":"한국잔디","zone":"m3","risk":"주말 이용 집중","action":"잔디 훼손·텐트 설치 점검","ref":"turf","basis":["FAQ 15089962 #18994: 미사경정공원 잔디밭 텐트·폴대 그늘막·타프 금지"],"sop":"폴대·텐트 흔적 확인 → 훼손 구간 기록 → 보식 필요 여부 판단"},{"name":"남측 생태연못 관찰 데크","mat":"목재","zone":"m8","risk":"수변 습윤 환경","action":"데크 체결부·부후 점검","ref":"wood","basis":[],"sop":"하부 지지대·판재 상태 확인 → 친환경 보수 필요 여부 기록"},{"name":"조정호수 동측 산책로 난간","mat":"금속","zone":"m5","risk":"강풍·부식","action":"난간 체결 상태 점검","ref":null,"basis":[],"sop":"난간 흔들림·볼트 체결 확인 → 위험 시 즉시 통제"},{"name":"워밍업장","mat":"잔디","zone":"m6","risk":"대관 불가 구역 무단 사용","action":"무단 점유 여부 확인","ref":null,"basis":["미사경정공원 대관료 산정 기준: 현재 워밍업장 대관 불가"],"sop":"무단 설치물 확인 → 관리부서 통보"},{"name":"후문원형광장","mat":"포장","zone":"m7","risk":"행사 후 원상복구","action":"원상복구 확인","ref":null,"basis":["미사경정공원 부대시설: 장내정리 500원/인, 잔디관리·유지 300원/인"],"sop":"행사 전후 사진 비교 → 미복구 시 대관자 통보"}]}}}}</script>
+<script>
+'use strict';
+const D = JSON.parse(document.getElementById('appData').textContent);
+const ZONES = D.zones.zones.map(z => ({ ...z, base: z.base.slice() }));
+const S = { park: 'olympic', sel: null, date: new Date(2026, 10, 28), veg: 'all', et: 'popup', mapStyle: 'osm', addMode: false, rest: {} };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const won = n => Math.round(n).toLocaleString('ko-KR') + '원';
+const manwon = n => (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만 원';
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const dayDiff = (a, b) => Math.round((b - a) / 86400000);
+const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+const VTYPE = { popup: '팝업·전시', run: '걷기·달리기', film: '상업 촬영' };
+const SRC = { turf: '잔디시설정보 15143220', faq: 'FAQ 15089962', month: '월별주차현황 15131671', entry: '입출차정보 15138735', fee: '기관 공시 대관 요율표' };
+
+function toast(msg) { const t = $('toast'); t.innerHTML = msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), 3200); }
+function parkZones() { return ZONES.filter(z => z.park === S.park); }
+function zoneById(id) { return ZONES.find(z => z.id === id); }
+
+// ---------- 방문 압력 (15131671 월별 + 15138735 요일) ----------
+function monthIdx(park, d) { return D.monthly.parks[park].index_by_month[String(d.getMonth() + 1)]; }
+function wdIdx(d) { return D.entries.weekday_index[String((d.getDay() + 6) % 7)]; }
+function pressure(park, d) { return monthIdx(park, d) * wdIdx(d); }
+
+// ---------- AFI ----------
+function factors(z, d) {
+  const p = pressure(z.park, d);
+  return [clamp(Math.round(z.base[0] * p)), z.base[1], z.base[2]];
+}
+function afi(z, d) { const f = factors(z, d); return Math.round(0.40 * f[0] + 0.35 * f[1] + 0.25 * f[2]); }
+
+// ---------- 잔디통제 (15143220 / FAQ #19004) ----------
+function turfLock(z, d) {
+  if (!(z.turf === 'seasonal' || z.turf === 'faq_season')) return null;
+  const c = D.turf.control; const md = ymd(d).slice(5);
+  if (md >= c.from || md <= c.to) {
+    const relY = d.getMonth() >= 10 ? d.getFullYear() + 1 : d.getFullYear();
+    const rel = new Date(relY, 5, 1);
+    return { reason: `공식 잔디통제기간 (${c.from} ~ 익년 ${c.to})`, src: z.turf === 'seasonal' ? SRC.turf : `${SRC.faq} #19004`, release: rel, remaining: dayDiff(d, rel) };
+  }
+  return null;
+}
+// ---------- 휴식기 (날짜 구간으로 저장 → 기준일을 앞뒤로 옮겨도 일관) ----------
+function restAt(z, d) {
+  for (const w of (S.rest[z.id] || [])) { const s = parseD(w.start), e = addDays(s, w.days); if (d >= s && d < e) return { start: s, end: e, remaining: dayDiff(d, e) }; }
+  return null;
+}
+function status(z, d = S.date) {
+  const a = afi(z, d);
+  if (z.notRentable) return { level: 'gray', label: '대관 불가', reason: z.notRentable, src: SRC.fee, excluded: true, afi: a };
+  const t = turfLock(z, d); if (t) return { level: 'red', label: `잔디통제 (해제까지 ${t.remaining}일)`, reason: t.reason, src: t.src, excluded: true, afi: a, release: t.release };
+  const r = restAt(z, d); if (r) return { level: 'red', label: `휴식기 D-${r.remaining}`, reason: `휴식기 ${ymd(r.start)} ~ ${ymd(addDays(r.end, -1))}`, src: '담당자 발령', excluded: true, afi: a, release: r.end };
+  if (a >= 70) return { level: 'red', label: 'AFI 70+ · 휴식기 권고', reason: '피로도 기준 초과 — 대관 제외', src: 'AFI 계산', excluded: true, afi: a };
+  if (a >= 40) return { level: 'yellow', label: '조건부 대관', reason: '보호 펜스·보행 매트 등 조건부', src: 'AFI 계산', excluded: false, afi: a };
+  return { level: 'green', label: '대관 권장', reason: '자산 부담 낮음', src: 'AFI 계산', excluded: false, afi: a };
+}
+const COLOR = { green: '#10b981', yellow: '#f59e0b', red: '#f43f5e', gray: '#94a3b8' };
+const BADGE = { green: 'b-green', yellow: 'b-yellow', red: 'b-red', gray: 'b-gray' };
+
+// ---------- 공시요율 견적 ----------
+function isWeekend(d) { return d.getDay() === 0 || d.getDay() === 6 || $('holiday').checked; }
+function selectedSlots() { return [...document.querySelectorAll('#slots input:checked')].map(i => i.value); }
+function quote(z, et, crowd, d) {
+  const P = D.fees[z.park]; const we = isWeekend(d); const lines = []; let base = 0;
+  if (et === 'film') {
+    const f = P.filming, h = Math.max(1, Number($('hours').value) || 4);
+    base = f.base + Math.max(0, h - f.base_hours) * f.extra;
+    lines.push([`촬영료 (${f.base_hours}시간 ${won(f.base)} + 초과 ${Math.max(0, h - f.base_hours)}시간 × ${won(f.extra)})`, base, f.source]);
+  } else {
+    if (!z.venue) return null;
+    const v = P.venues[z.venue]; const cat = (z.park === 'olympic' && $('cat').value === 'public') ? 'public' : 'general';
+    const tbl = v[cat] || v.general; const key = we ? 'we' : 'wd';
+    if (v.fullday) { base = tbl[key]; lines.push([`기본대관료 · ${z.venue} 1일(00~24시) ${we ? '주말' : '평일'}`, base, SRC.fee]); }
+    else {
+      const slots = selectedSlots(); if (!slots.length) return { error: '사용 구간을 1개 이상 선택하세요.' };
+      slots.forEach(s => { const fee = tbl[key][s]; base += fee; lines.push([`기본대관료 · ${z.venue} ${P.slots[s]} (${we ? '주말' : '평일'})`, fee, SRC.fee]); });
+    }
+    if (et === 'run' && P.run_per_person_km) { const km = Math.max(1, Number($('km').value) || 5); const r = P.run_per_person_km[key]; const add = r * km * crowd; lines.push([`산책로·도로 사용 (1인 ${won(r)} × ${km}km × ${crowd.toLocaleString()}명)`, add, SRC.fee]); }
+    lines.push([`장내정리비 (1인 ${won(P.extras.cleanup_per_person)})`, P.extras.cleanup_per_person * crowd, SRC.fee]);
+    if (z.vegCat === 'grass') lines.push([`잔디유지관리비 (1인 ${won(P.extras.turf_per_person)})`, P.extras.turf_per_person * crowd, SRC.fee]);
+  }
+  const total = lines.reduce((s, l) => s + l[1], 0);
+  const st = status(z, d);
+  const keep = st.level === 'yellow' ? Math.round(base * 0.10) : 0;
+  return { lines, base, total, deposit: Math.round(total * 0.10), keep, esg: Math.round(base * 0.10), we };
+}
+
+// ---------- 지도 ----------
+const TILES = {
+  osm: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'],
+  light: ['https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', '&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>']
+};
+let map1, map2, tile1, zoneLayer, patrolLayer, chart;
+function mkTile(style) { return L.tileLayer(TILES[style][0], { maxZoom: 19, attribution: TILES[style][1] }); }
+function initMaps() {
+  map1 = L.map('map1', { zoomControl: true }).setView(D.zones.centers.olympic, 15); tile1 = mkTile('osm').addTo(map1);
+  zoneLayer = L.layerGroup().addTo(map1);
+  map1.on('click', e => { if (S.addMode) addZoneAt(e.latlng); });
+  map2 = L.map('map2').setView(D.zones.centers.olympic, 15); mkTile('osm').addTo(map2); patrolLayer = L.layerGroup().addTo(map2);
+}
+function centroid(c) { return [c.reduce((s, p) => s + p[0], 0) / c.length, c.reduce((s, p) => s + p[1], 0) / c.length]; }
+
+// ---------- 렌더링: 탭1 ----------
+function renderZones() {
+  const zs = parkZones().filter(z => S.veg === 'all' || z.vegCat === S.veg || (S.veg === 'flower' && z.vegCat === 'water'));
+  if (!S.sel || !zoneById(S.sel) || zoneById(S.sel).park !== S.park) S.sel = parkZones()[0].id;
+  $('zoneCount').textContent = `${zs.length}개 구역`;
+  $('zoneList').innerHTML = zs.map(z => { const st = status(z); return `
+    <button data-z="${esc(z.id)}" class="zitem w-full text-left p-2 rounded border ${z.id === S.sel ? 'border-[#152c5b] bg-blue-50' : 'border-slate-200 hover:bg-slate-50'}">
+      <div class="flex justify-between gap-1 items-start"><span class="text-xs font-bold">${esc(z.name)}</span><span class="badge ${BADGE[st.level]} shrink-0">${esc(st.label)}</span></div>
+      <div class="flex items-center gap-2 mt-1"><span class="text-[11px] text-slate-500">AFI ${st.afi}</span><div class="flex-1 h-1.5 bg-slate-100 rounded"><div class="h-1.5 rounded" style="width:${st.afi}%;background:${COLOR[st.level]}"></div></div></div>
+    </button>`; }).join('');
+  document.querySelectorAll('.zitem').forEach(b => b.onclick = () => selectZone(b.dataset.z, true));
+  zoneLayer.clearLayers();
+  parkZones().forEach(z => { const st = status(z); const sel = z.id === S.sel;
+    const poly = L.polygon(z.coords, { color: sel ? '#0b1e40' : COLOR[st.level], weight: sel ? 3 : 1.5, fillColor: COLOR[st.level], fillOpacity: sel ? 0.55 : 0.35 }).addTo(zoneLayer);
+    poly.on('click', ev => { if (S.addMode) return; L.DomEvent.stopPropagation(ev); selectZone(z.id, false); });
+    poly.bindTooltip(`${esc(z.name)} · ${esc(st.label)}`, { sticky: true });
+    L.marker(centroid(z.coords), { icon: L.divIcon({ className: 'zone-label', html: String(st.afi), iconSize: [24, 14] }), interactive: false }).addTo(zoneLayer);
+  });
+  document.querySelectorAll('.vf').forEach(b => b.className = 'vf text-[11px] font-bold px-2 py-1 rounded ' + (b.dataset.v === S.veg ? 'bg-[#152c5b] text-white' : 'bg-slate-100 text-slate-600'));
+  renderDetail(); renderKpi();
+}
+function turfRuleText(z) {
+  if (z.turf === 'seasonal') { const row = D.turf.rows.find(r => r.place === z.turfPlace); return `${z.turfPlace}: ${row ? row.value : ''} 개방, 잔디통제 ${D.turf.control.raw} <span class="src">${SRC.turf}</span>`; }
+  if (z.turf === 'faq_season') return `소마미술관 잔디: 6/1~10/31 개방 <span class="src">${SRC.faq} #19004</span>`;
+  if (z.turf === 'always') return `${esc(z.turfPlace)}: 연중 상시개방 <span class="src">${SRC.turf}</span>`;
+  return '해당 데이터 없음';
+}
+function renderDetail() {
+  const z = zoneById(S.sel); const st = status(z); const f = factors(z, S.date);
+  const types = z.types.length ? z.types.map(t => VTYPE[t]).join(', ') : '없음';
+  $('detail').innerHTML = `
+    <div class="flex justify-between items-start gap-2"><div><div class="text-[11px] text-slate-500">${esc(z.vegType)}</div><h3 class="text-base font-extrabold leading-snug">${esc(z.name)}</h3></div><span class="badge ${BADGE[st.level]}">${esc(st.label)}</span></div>
+    <div class="mt-1 text-[11px] ${st.excluded ? 'text-rose-700' : 'text-slate-600'}">${esc(st.reason)} <span class="src">${esc(st.src)}</span>${st.release ? ` · 해제(예정) ${ymd(st.release)}` : ''}</div>
+    <div class="grid grid-cols-3 gap-2 mt-2 text-center">
+      <div class="rounded border p-1.5"><div class="text-[10px] text-slate-500">AFI</div><div class="text-lg font-extrabold">${st.afi}</div></div>
+      <div class="rounded border p-1.5"><div class="text-[10px] text-slate-500">수용(예시)</div><div class="text-sm font-extrabold">${z.capacity ? z.capacity.toLocaleString() + '명' : '-'}</div></div>
+      <div class="rounded border p-1.5"><div class="text-[10px] text-slate-500">방문압력</div><div class="text-sm font-extrabold">×${pressure(z.park, S.date).toFixed(2)}</div></div></div>
+    <table class="w-full text-[11px] mt-2"><tbody class="divide-y divide-slate-100">
+      <tr><td class="py-1 text-slate-500 w-24">공시 대관 장소</td><td>${z.venue ? esc(z.venue) + ` <span class="src">${SRC.fee}</span>` : '공시 요율 없음'}${z.area ? ' · ' + esc(z.area) : ''}</td></tr>
+      <tr><td class="py-1 text-slate-500">대관 가능 유형</td><td>${esc(types)}${z.heritage ? ' <span class="badge b-gray">사적(몽촌토성) — 촬영 협의만</span>' : ''}</td></tr>
+      <tr><td class="py-1 text-slate-500">잔디 개방 규정</td><td>${turfRuleText(z)}</td></tr>
+      <tr><td class="py-1 text-slate-500">주변 자산</td><td>${esc(z.assets)}</td></tr>
+      ${z.note ? `<tr><td class="py-1 text-slate-500">비고</td><td>${esc(z.note)}</td></tr>` : ''}
+    </tbody></table>`;
+  const ds = { labels: ['유동·답압 40%', '기상 35%', '재질·식생 25%'], datasets: [{ data: f, backgroundColor: ['#152c5b', '#0ea5e9', '#64748b'], borderRadius: 3 }] };
+  if (chart) { chart.data = ds; chart.update(); } else chart = new Chart($('afiChart'), { type: 'bar', data: ds, options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100 } } } });
+  const r = restAt(z, S.date); $('restBtn').textContent = r ? '휴식기 해제' : '휴식기 발령 (14일)';
+  $('restBtn').disabled = !!z.notRentable;
+  renderEditor();
+}
+function renderEditor() {
+  const z = zoneById(S.sel); const names = ['유동·답압 기본 노출도 (월·요일 방문압력이 곱해짐)', '기상 스트레스 (현장 입력 · 1단계에서 기상청 API 연동)', '재질·식생 취약도'];
+  $('afiEditor').innerHTML = `<div class="font-bold text-[#152c5b]">현장값 보정 (예시값을 실측으로 교체)</div>` + names.map((n, i) => `
+    <div><div class="flex justify-between"><span>${n}</span><b>${z.base[i]}</b></div><input type="range" min="0" max="100" value="${z.base[i]}" data-i="${i}" class="afis w-full"></div>`).join('');
+  document.querySelectorAll('.afis').forEach(s => s.oninput = () => { z.base[+s.dataset.i] = +s.value; renderZones(); renderMatch(); });
+}
+function selectZone(id, fly) { S.sel = id; const z = zoneById(id); if (fly) map1.flyTo(centroid(z.coords), 16, { duration: .5 }); renderZones(); }
+function renderKpi() {
+  const zs = parkZones(); const sts = zs.map(z => status(z));
+  $('kpiOk').textContent = `${sts.filter(s => !s.excluded).length}개 구역`;
+  const lock = sts.filter(s => s.excluded); $('kpiLock').textContent = `${lock.length}개 구역`;
+  const turfN = zs.filter(z => turfLock(z, S.date)).length; $('kpiLockSub').textContent = `잔디통제 ${turfN} · 기타(휴식기·AFI·불가) ${lock.length - turfN}`;
+  const p = pressure(S.park, S.date), m = S.date.getMonth() + 1, avg = D.monthly.parks[S.park].avg_by_month[String(m)];
+  $('kpiPress').textContent = `×${p.toFixed(2)}`;
+  $('kpiPressSub').textContent = `${m}월 평균 주차 ${avg.toLocaleString()}대 (${D.monthly.period}, 15131671) × 요일계수`;
+}
+function addZoneAt(ll) {
+  const name = prompt('새 점검 구역 이름', '신규 점검 구역'); S.addMode = false; $('mapHint').textContent = '구역을 누르면 상세 진단이 열립니다. 구역 경계는 프로토타입용 근사치입니다.';
+  if (!name) return;
+  const pts = []; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; pts.push([ll.lat + Math.sin(a) * 0.0006, ll.lng + Math.cos(a) * 0.0008]); }
+  const z = { id: 'c' + Date.now(), park: S.park, name: name.slice(0, 40), vegCat: 'grass', vegType: '현장 등록 구역', base: [30, 30, 35], venue: S.park === 'olympic' ? '기타 옥외시설' : null, types: ['popup', 'film'], capacity: 500, truckOk: false, heritage: false, turf: null, assets: '현장 확인 필요', note: '담당자가 지도에서 추가한 구역 (예시값)', coords: pts };
+  ZONES.push(z); S.sel = z.id; renderZones(); renderMatch(); toast(`<b>${esc(z.name)}</b> 구역을 추가했습니다.`);
+}
+
+// ---------- 렌더링: 탭2 ----------
+function buildSlots() {
+  const P = D.fees[S.park]; const def = ['am', 'pm'];
+  $('slots').innerHTML = Object.entries(P.slots).map(([k, v]) => `<label class="flex items-center gap-1"><input type="checkbox" value="${k}" ${def.includes(k) ? 'checked' : ''}> ${esc(v)}</label>`).join('');
+  document.querySelectorAll('#slots input').forEach(i => i.onchange = renderMatch);
+  $('catRow').classList.toggle('hidden', S.park !== 'olympic');
+}
+function renderMatch() {
+  const crowd = +$('crowd').value; $('crowdVal').textContent = crowd.toLocaleString();
+  document.querySelectorAll('.et').forEach(b => b.className = 'et py-2 rounded border font-bold ' + (b.dataset.et === S.et ? 'bg-[#152c5b] text-white border-[#152c5b]' : 'bg-white text-slate-700 border-slate-300'));
+  $('kmRow').classList.toggle('hidden', !(S.et === 'run' && S.park === 'olympic'));
+  $('hourRow').classList.toggle('hidden', S.et !== 'film'); $('slotRow').classList.toggle('hidden', S.et === 'film');
+  const needTruck = $('truck').checked; const d = S.date; const excl = []; const cands = [];
+  parkZones().forEach(z => {
+    const st = status(z, d);
+    if (st.excluded) return excl.push(`${z.name}: ${st.label} — ${st.reason} (${st.src})`);
+    if (!z.types.includes(S.et)) return excl.push(`${z.name}: ${VTYPE[S.et]} 불가 구역`);
+    if (crowd > z.capacity) return excl.push(`${z.name}: 수용 인원(예시 ${z.capacity.toLocaleString()}명) 초과`);
+    if (needTruck && !z.truckOk) return excl.push(`${z.name}: 대형 차량 진입 불가(예시)`);
+    const q = quote(z, S.et, crowd, d); if (!q) return excl.push(`${z.name}: 공시 요율 없음`);
+    const promo = clamp(Math.round(z.base[0] * pressure(z.park, d)));
+    const score = Math.round(0.55 * (100 - st.afi) + 0.30 * promo + 15);
+    cands.push({ z, st, q, promo, score });
+  });
+  cands.sort((a, b) => b.score - a.score);
+  S.lastTop = cands[0] || null;
+  $('matchSub').textContent = `${ymd(d)} (${['일', '월', '화', '수', '목', '금', '토'][d.getDay()]}${isWeekend(d) ? '·주말/공휴일 요율' : '·평일 요율'}) · ${VTYPE[S.et]} · ${crowd.toLocaleString()}명 · 후보 ${cands.length}곳`;
+  $('excluded').innerHTML = excl.map(e => `<li>${esc(e)}</li>`).join('') || '<li>없음</li>';
+  if (!cands.length) { $('matchResults').innerHTML = `<div class="p-5 text-center rounded bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">조건에 맞는 대관 가능 구역이 없습니다. 날짜·인원·유형을 바꿔 보세요.</div>`; return; }
+  $('matchResults').innerHTML = cands.slice(0, 3).map((c, i) => c.q.error ? `<div class="p-3 rounded border text-xs">${esc(c.q.error)}</div>` : `
+    <div class="rounded-md border border-slate-300 p-3">
+      <div class="flex flex-wrap justify-between gap-2"><div class="flex items-start gap-2"><span class="w-6 h-6 rounded bg-[#152c5b] text-white text-xs font-extrabold flex items-center justify-center">${i + 1}</span>
+        <div><div class="font-extrabold text-sm">${esc(c.z.name)} <span class="badge ${BADGE[c.st.level]}">${esc(c.st.label)} · AFI ${c.st.afi}</span></div>
+        <div class="text-[11px] text-slate-500">공시 장소: ${esc(c.z.venue || '-')} · 수용(예시) ${c.z.capacity.toLocaleString()}명</div></div></div>
+        <div class="text-right"><div class="text-[10px] text-slate-500">종합 점수</div><div class="text-lg font-extrabold text-[#152c5b]">${c.score}</div>
+        <div class="text-[10px] text-slate-500">안전 ${100 - c.st.afi} · 홍보 ${c.promo} · 유형 적합</div></div></div>
+      <table class="w-full text-[11px] mt-2"><tbody class="divide-y divide-slate-100">${c.q.lines.map(l => `<tr><td class="py-1">${esc(l[0])} <span class="src">${esc(l[2])}</span></td><td class="py-1 text-right font-semibold whitespace-nowrap">${won(l[1])}</td></tr>`).join('')}
+        <tr class="bg-slate-50"><td class="py-1 font-extrabold">예상 합계 (부가세 별도)</td><td class="py-1 text-right font-extrabold whitespace-nowrap">${won(c.q.total)}</td></tr>
+        <tr><td class="py-1 text-slate-600">계약금 10% (시행세칙 제5조③, 문화예술행사는 30%)</td><td class="py-1 text-right whitespace-nowrap">${won(c.q.deposit)}</td></tr>
+        <tr><td class="py-1 text-emerald-800">[제안] 보존 예치금 (조건부 구역, 기본료 10%) · ESG 환류 (기본료 10%)</td><td class="py-1 text-right text-emerald-800 whitespace-nowrap">${won(c.q.keep)} · ${won(c.q.esg)}</td></tr></tbody></table>
+      <div class="mt-2 flex justify-end"><button class="docbtn px-3 py-1.5 rounded bg-[#152c5b] text-white text-xs font-bold" data-z="${esc(c.z.id)}">안전·보존 특약서 (견본)</button></div>
+    </div>`).join('');
+  document.querySelectorAll('.docbtn').forEach(b => b.onclick = () => openDoc('contract', b.dataset.z));
+  renderEsg();
+}
+
+// ---------- 렌더링: 탭3 ----------
+function hav(a, b) { const R = 6371, r = x => x * Math.PI / 180; const dl = r(b[0] - a[0]), dn = r(b[1] - a[1]); const h = Math.sin(dl / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+function patrolRoute() {
+  const P = D.patrol.patrol[S.park]; const pts = P.points.map(p => ({ ...p, latlng: centroid(zoneById(p.zone).coords) }));
+  const order = []; let cur = P.start.latlng; const left = pts.slice(); let dist = 0;
+  while (left.length) { left.sort((a, b) => hav(cur, a.latlng) - hav(cur, b.latlng)); const n = left.shift(); dist += hav(cur, n.latlng); cur = n.latlng; order.push(n); }
+  dist += hav(cur, P.start.latlng);
+  return { start: P.start, order, dist, minutes: Math.round(dist / 4 * 60 + order.length * 5) };
+}
+function renderPatrol() {
+  const r = patrolRoute(); const pname = S.park === 'olympic' ? '올림픽공원' : '미사경정공원';
+  $('patrolTitle').textContent = `사후 점검 순찰 경로 · ${pname}`;
+  $('patrolBadge').textContent = `${r.dist.toFixed(2)}km · 약 ${r.minutes}분`;
+  $('kpiPatrol').textContent = `${r.order.length}개소 · ${r.dist.toFixed(1)}km`; $('kpiPatrolSub').textContent = `도보 약 ${r.minutes}분 (지점당 5분 포함)`;
+  patrolLayer.clearLayers();
+  L.polyline([r.start.latlng, ...r.order.map(p => p.latlng), r.start.latlng], { color: '#be123c', weight: 3, dashArray: '7,6' }).addTo(patrolLayer);
+  L.marker(r.start.latlng, { icon: L.divIcon({ className: '', html: '<div class="num-marker" style="background:#0b1e40">S</div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindTooltip(esc(r.start.name)).addTo(patrolLayer);
+  r.order.forEach((p, i) => L.marker(p.latlng, { icon: L.divIcon({ className: '', html: `<div class="num-marker" style="background:#d97706">${i + 1}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).bindTooltip(`${i + 1}. ${esc(p.name)}`).addTo(patrolLayer));
+  map2.fitBounds(L.latLngBounds([r.start.latlng, ...r.order.map(p => p.latlng)]).pad(0.25));
+  $('patrolBody').innerHTML = r.order.map((p, i) => `<tr><td class="p-2 font-bold">${i + 1}</td><td class="p-2 font-semibold">${esc(p.name)}</td><td class="p-2">${esc(p.mat)}</td><td class="p-2">${esc(p.risk)}</td>
+    <td class="p-2"><button class="evbtn text-left px-2 py-1 rounded bg-blue-50 border border-blue-200 text-[#152c5b] font-bold" data-i="${i}">${esc(p.action)} ›</button></td></tr>`).join('');
+  document.querySelectorAll('.evbtn').forEach(b => b.onclick = () => openEvidence(r.order[+b.dataset.i]));
+}
+function openEvidence(p) {
+  const ref = p.ref ? D.patrol.refs[p.ref] : null;
+  openModal(`[점검 근거] ${p.name} — ${p.action}`, `
+    <div class="space-y-3">
+      <div class="p-2.5 rounded bg-slate-50 border"><b>대상</b> ${esc(p.name)} (${esc(p.mat)}) · <b>점검 사유</b> ${esc(p.risk)}</div>
+      <div><div class="font-extrabold text-[#152c5b] mb-1">1. 기관 공개 데이터·규정 근거</div>${p.basis.length ? '<ul class="list-disc pl-5">' + p.basis.map(b => `<li>${esc(b)}</li>`).join('') + '</ul>' : '<p class="text-slate-500">해당 없음 (현장 점검 항목)</p>'}</div>
+      <div><div class="font-extrabold text-[#152c5b] mb-1">2. 관련 문헌 (서지 검증됨)</div>${ref ? `<p>${esc(ref.cite)}</p><p><a class="text-blue-700 underline break-all" href="${esc(ref.url)}" target="_blank" rel="noopener">${esc(ref.url)}</a> · <span class="src">${esc(ref.verified)}</span></p>` : '<p class="text-slate-500">해당 없음</p>'}</div>
+      <div><div class="font-extrabold text-[#152c5b] mb-1">3. 일반 점검 절차 (예시 — 기관 SOP로 대체)</div><p>${esc(p.sop)}</p></div>
+      <p class="text-[11px] text-slate-500">수치 임계값은 1단계 실증에서 기관 시설관리 기준과 현장 측정으로 확정합니다.</p></div>`);
+}
+function renderEsg() {
+  const t = S.lastTop;
+  $('esgBox').innerHTML = t && !t.q.error ? `
+    <p class="text-[11px] text-slate-500">탭 2의 1순위 견적을 예시로, 기본대관료의 10%를 보존 기금으로 쓰는 <b>제안 모델</b>입니다. 기관은 이미 잔디유지관리비(1인 300원)·장내정리비(1인 500원)를 받고 있어, 이 환류는 그 위에 더하는 보완책입니다.</p>
+    <div class="grid grid-cols-2 gap-2"><div class="rounded border p-2"><div class="text-[10px] text-slate-500">예시 기업</div><b>예시 기업 A</b></div>
+    <div class="rounded border p-2"><div class="text-[10px] text-slate-500">대관 구역</div><b>${esc(t.z.name)}</b></div>
+    <div class="rounded border p-2"><div class="text-[10px] text-slate-500">기본대관료</div><b>${won(t.q.base)}</b></div>
+    <div class="rounded border p-2"><div class="text-[10px] text-slate-500">보존 환류(제안 10%)</div><b class="text-emerald-700">${won(t.q.esg)}</b></div></div>` : '<p class="text-slate-500">탭 2에서 추천 결과가 있어야 예시가 표시됩니다.</p>';
+}
+
+// ---------- 문서(견본) ----------
+function openModal(title, html, printable = false) { $('modalTitle').textContent = title; $('modalBody').innerHTML = html; $('modalPrint').classList.toggle('hidden', !printable); $('modal').classList.remove('hidden'); }
+function closeModal() { $('modal').classList.add('hidden'); }
+function openDoc(type, zid) {
+  const faq = D.faq.items; const today = ymd(S.date);
+  if (type === 'contract') {
+    const z = zoneById(zid); const crowd = +$('crowd').value; const q = quote(z, S.et, crowd, S.date); const st = status(z);
+    const html = `<div class="a4 relative bg-white p-6 border" style="max-width:780px;margin:auto"><div class="sample-mark">견본 SAMPLE</div>
+      <div class="flex justify-between text-[11px] text-slate-500"><span>문서 예시번호 SG-${today.replace(/-/g, '')}-${esc(z.id)}</span><span>프로토타입 자동 생성 견본 · 법적 효력 없음</span></div>
+      <h1 class="text-xl font-black text-center my-3">공원 옥외시설 대관 안전·보존 특약 (견본)</h1>
+      <table><tr><th>대관 구역</th><td>${esc(z.name)} (공시 장소: ${esc(z.venue || '-')})</td><th>행사일</th><td>${today}</td></tr>
+        <tr><th>행사 유형·규모</th><td>${VTYPE[S.et]} / ${crowd.toLocaleString()}명</td><th>피로도(AFI)</th><td>${st.afi}점 · ${esc(st.label)}</td></tr>
+        <tr><th>예상 대관료</th><td colspan="3">${q && !q.error ? won(q.total) + ' (부가세 별도, 공시 요율표 기준) · 계약금 ' + won(q.deposit) : '-'}</td></tr></table>
+      <h2 class="font-extrabold mt-4 mb-1">특약 조항</h2>
+      <ol class="list-decimal pl-5 space-y-1.5">
+        <li>잔디지역에는 천막 등 시설물을 설치하지 않는다. 부득이한 경우 승인 후 설치수수료를 낸다. <span class="src">대관 운영 시행세칙</span></li>
+        <li>드론: 개인 비행은 불가하며, 대관행사 운행은 정부 인허가 승인 후 협의한다. 보험 가입과 인허가는 대관사용자가 한다. <span class="src">${SRC.faq} #${esc(faq.drone.id)}</span></li>
+        <li>상업 촬영은 촬영료(4시간 30만 원, 초과 시간당 7.5만 원, 부가세 별도)를 내고 온라인 대관예약으로 신청한다. <span class="src">${SRC.faq} #${esc(faq.filming.id)}</span></li>
+        <li>행사입장객 1인당 장내정리비 500원${z.vegCat === 'grass' ? ', 잔디유지관리비 300원' : ''}을 부담하며, 행사 종료 후 원상복구한다. <span class="src">${SRC.fee}</span></li>
+        <li>잔디통제기간(${esc(D.turf.control.raw)}) 대상 구역은 대관하지 않는다. <span class="src">${SRC.turf}</span></li>
+        <li>[제안 조항] AFI 40~69 구역은 보호 펜스·보행 매트를 설치하고 보존 예치금(기본대관료 10%)을 맡기며, 사후 점검에서 훼손이 없으면 돌려받는다.</li>
+      </ol>
+      <div class="grid grid-cols-2 gap-4 mt-6 text-[12px]"><div class="border p-3">[갑] 시설 관리자<br/><br/>담당자 확인: ____________</div><div class="border p-3">[을] 대관 신청자<br/><br/>대표자: ____________</div></div></div>`;
+    openModal('안전·보존 특약 (견본)', html, true);
+  } else {
+    const t = S.lastTop;
+    const html = `<div class="a4 relative bg-white p-6 border" style="max-width:780px;margin:auto"><div class="sample-mark">견본 SAMPLE</div>
+      <h1 class="text-xl font-black text-center my-3">공원 자산 보존 기여 확인서 (견본)</h1>
+      <p class="text-center text-[11px] text-slate-500 mb-3">ESG 보존 환류 제안 모델의 화면 예시이며 실제 발급 문서가 아닙니다.</p>
+      <table><tr><th>기업명</th><td>예시 기업 A</td></tr><tr><th>대관 구역</th><td>${t ? esc(t.z.name) : '-'}</td></tr>
+      <tr><th>보존 환류액(제안 10%)</th><td>${t && !t.q.error ? won(t.q.esg) : '-'}</td></tr><tr><th>사용처(예시)</th><td>대관 구역 인근 잔디 보식·조각품 표면 점검</td></tr></table>
+      <p class="mt-6 text-center font-bold">견본 — 직인 없음 · 법적 효력 없음</p></div>`;
+    openModal('보존 기여 확인서 (견본)', html, true);
+  }
+}
+function afiInfo() {
+  openModal('AFI 산출 방식과 데이터', `<div class="space-y-2">
+    <div class="p-3 rounded bg-[#0b1e40] text-white font-mono">AFI = 0.40×유동·답압 + 0.35×기상 + 0.25×재질·식생</div>
+    <ul class="list-disc pl-5 space-y-1">
+      <li><b>유동·답압</b> = 구역 기본 노출도(예시) × 월별 방문압력(${SRC.month}, ${esc(D.monthly.period)} 월평균 주차대수 ÷ 연평균) × 요일계수(${SRC.entry}, ${esc(D.entries.period)} 입차 ${D.entries.records.toLocaleString()}건 요일별 일평균 ÷ 전체 일평균)</li>
+      <li><b>기상</b>: 현재 현장 입력값(예시). 1단계에서 기상청 단기예보·ASOS와 연계 데이터(15164822)로 대체</li>
+      <li><b>재질·식생</b>: 포장 &lt; 수림 &lt; 한국잔디 &lt; 양잔디·초화·청동 밀집 순 상대 점수(예시)</li>
+      <li><b>잠금 규칙</b>: 잔디통제기간(${SRC.turf}) → 휴식기(담당자 발령, 날짜 구간) → AFI 70 이상 순으로 대관 제외</li>
+      <li>관련 문헌: ${esc(D.patrol.refs.turf.cite)}</li></ul></div>`);
+}
+function renderSources() {
+  const rows = [
+    ['파일데이터', `잔디시설정보 (<a class="underline text-blue-700" href="${D.turf.url}" target="_blank" rel="noopener">15143220</a>)`, `수정일 ${D.turf.modified} · 확인 ${D.turf.checked}`, '잔디통제기간 자동 잠금, 개방 규정 표시'],
+    ['파일데이터', `자주 묻는 질문정보 (<a class="underline text-blue-700" href="${D.faq.url}" target="_blank" rel="noopener">15089962</a>)`, `문항 #18982·#19040·#19004·#18994 · 확인 ${D.faq.checked}`, '촬영료 견적, 드론·텐트 특약, 소마미술관 잔디 개방기간'],
+    ['파일데이터', `월별주차현황 (<a class="underline text-blue-700" href="${D.monthly.url}" target="_blank" rel="noopener">15131671</a>)`, `${D.monthly.period} · 두 공원`, '월별 방문압력 지수 (AFI 유동 요인, 홍보 노출 점수)'],
+    ['파일데이터', `올림픽공원 입출차 정보 (<a class="underline text-blue-700" href="${D.entries.url}" target="_blank" rel="noopener">15138735</a>)`, `${D.entries.period} · ${D.entries.records.toLocaleString()}건 · 일평균 ${D.entries.daily_avg.toLocaleString()}대`, '요일계수'],
+    ['기관 공시', `<a class="underline text-blue-700" href="${D.fees.olympic.source}" target="_blank" rel="noopener">대관료 산정 기준 (올림픽공원 옥외시설)</a> · <a class="underline text-blue-700" href="${D.fees.misa.source}" target="_blank" rel="noopener">미사경정공원</a>`, `확인 ${D.fees.checked} · 부가세 별도`, '기본대관료·잔디유지관리비·장내정리비·산책로 사용료·미사 촬영료'],
+  ];
+  $('srcBody').innerHTML = rows.map(r => `<tr>${r.map(c => `<td class="p-2 align-top">${c}</td>`).join('')}</tr>`).join('');
+  $('dataStamp').textContent = `데이터: data.go.kr 파일데이터 4종 + 기관 공시 요율표 · 확인 ${D.fees.checked}`;
+}
+
+// ---------- 이벤트 ----------
+function switchTab(t) {
+  document.querySelectorAll('.tabbtn').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ['t1', 't2', 't3', 't4'].forEach(id => $(id).classList.toggle('hidden', id !== t));
+  setTimeout(() => { map1.invalidateSize(); map2.invalidateSize(); if (t === 't3') renderPatrol(); }, 80);
+}
+function renderAll() { renderZones(); renderMatch(); renderPatrol(); }
+function init() {
+  initMaps(); renderSources();
+  $('simDate').value = ymd(S.date);
+  $('simDate').onchange = e => { if (!e.target.value) return; S.date = parseD(e.target.value); renderAll(); toast(`기준일 ${e.target.value}: 잔디통제·휴식기·방문압력을 다시 계산했습니다.`); };
+  $('parkSelect').onchange = e => { S.park = e.target.value; S.sel = null; buildSlots(); map1.setView(D.zones.centers[S.park], 15); renderAll(); };
+  document.querySelectorAll('.tabbtn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  document.querySelectorAll('.vf').forEach(b => b.onclick = () => { S.veg = b.dataset.v; renderZones(); });
+  document.querySelectorAll('.et').forEach(b => b.onclick = () => { S.et = b.dataset.et; renderMatch(); });
+  ['crowd', 'cat', 'km', 'hours', 'holiday', 'truck'].forEach(id => $(id).addEventListener('input', renderMatch));
+  $('mapStyleBtn').onclick = () => { S.mapStyle = S.mapStyle === 'osm' ? 'light' : 'osm'; map1.removeLayer(tile1); tile1 = mkTile(S.mapStyle).addTo(map1); $('mapStyleBtn').textContent = S.mapStyle === 'osm' ? '밝은 지도' : '기본 지도'; };
+  $('addZoneBtn').onclick = () => { S.addMode = !S.addMode; $('mapHint').textContent = S.addMode ? '지도에서 새 구역 위치를 누르세요.' : '구역을 누르면 상세 진단이 열립니다. 구역 경계는 프로토타입용 근사치입니다.'; };
+  $('afiEditBtn').onclick = () => $('afiEditor').classList.toggle('hidden');
+  $('afiInfoBtn').onclick = afiInfo;
+  $('renameBtn').onclick = () => { const z = zoneById(S.sel); const n = prompt('구역 이름', z.name); if (n) { z.name = n.slice(0, 40); renderAll(); } };
+  $('restBtn').onclick = () => { const z = zoneById(S.sel); const r = restAt(z, S.date);
+    if (r) { if (!confirm(`[${z.name}] 휴식기(${ymd(r.start)}~)를 해제할까요?`)) return; S.rest[z.id] = (S.rest[z.id] || []).filter(w => w.start !== ymd(r.start)); toast('휴식기를 해제했습니다.'); }
+    else { (S.rest[z.id] = S.rest[z.id] || []).push({ start: ymd(S.date), days: 14 }); toast(`<b>${esc(z.name)}</b> 휴식기 발령: ${ymd(S.date)}부터 14일`); }
+    renderAll(); };
+  $('esgBtn').onclick = () => openDoc('esg');
+  $('modalClose').onclick = closeModal; $('modalClose2').onclick = closeModal;
+  $('modal').onclick = e => { if (e.target.id === 'modal') closeModal(); };
+  $('modalPrint').onclick = () => { const pa = $('printArea'); pa.innerHTML = $('modalBody').innerHTML; pa.classList.remove('hidden'); window.print(); pa.classList.add('hidden'); };
+  buildSlots(); renderAll(); if (window.lucide) lucide.createIcons();
+  const qs = new URLSearchParams(location.search); if (qs.get('tab')) switchTab(qs.get('tab'));
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
